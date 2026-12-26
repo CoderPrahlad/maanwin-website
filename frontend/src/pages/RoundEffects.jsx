@@ -7,8 +7,8 @@ import './RoundEffects.css';
 
 import {when,periodId} from '../../../shared/ist.mjs';
 
-export function Period({ms}) {
-  return <time dateTime={new Date(ms).toISOString()} title={when(ms)+' IST'}>{periodId(ms)}</time>;
+export function Period({ms,game,seconds}) {
+  return <time dateTime={new Date(ms).toISOString()} title={when(ms)+' IST'}>{periodId(ms,game,seconds)}</time>;
 }
 
 export function CountdownCover({left}) {
@@ -146,7 +146,7 @@ function ResultDialog({round, game, name, dismiss}) {
             {round.practice?<strong>{won?'Correct prediction':'Missed prediction'}</strong>:won ? <><b>Bonus</b><strong>{bonus == null ? '—' : displayAmount(bonus, demo)}</strong></>
               : <strong>Lose</strong>}
             <small>Period: {name} {seconds < 60 ? seconds+'sec' : seconds/60+' Min'}</small>
-            <small><Period ms={closes_at}/></small>
+            <small><Period ms={closes_at} game={game} seconds={seconds}/></small>
           </div>
         </div>
         <label><input type="checkbox" checked={auto} onChange={e => setAuto(e.target.checked)}/> 3 seconds auto close</label>

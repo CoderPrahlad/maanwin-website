@@ -757,6 +757,7 @@ export default function Lottery({ game,practice, realMoney = false }) {
           game !== 'moto' ? (
             <>
               <Board
+                game={game}
                 multiplier={winGoMultiplier}
                 multipliers={multipliers}
                 onMultiplierChange={setWinGoMultiplier}

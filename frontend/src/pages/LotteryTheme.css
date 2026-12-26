@@ -1,0 +1,135 @@
+/* WinGo, TRX WinGo, K3 and 5D. Size the controls relative to the game column. */
+#root .wg.draw-theme {
+  container-type:inline-size;
+  isolation:isolate;
+  position:relative;
+  --panel:#131a29;
+  --green:#18b568;
+  --red:#ff595c;
+  --orange:linear-gradient(#ffb12c,#fa7414);
+  background:#101420;
+  color:white;
+  font-family:LobbyPoppins,system-ui,sans-serif;
+  padding:0 3.2% 20px;
+}
+#root .draw-theme > header {
+  margin:0 -3.42%;padding:0 3%;height:15cqw;
+  gap:3cqw;background:var(--panel);
+}
+#root .draw-theme header a:first-child {
+  display:grid;place-content:center;width:6.7cqw;height:6.7cqw;
+  border:1.6px solid white;border-radius:50%;font:7cqw/.8 Arial;padding-bottom:1cqw;
+}
+#root .draw-theme .round-brand {left:50%;width:37%;max-width:none}
+#root .draw-theme .round-brand img {width:100%;max-height:9cqw;object-fit:contain}
+#root .draw-theme header svg {width:5.7cqw;height:5.7cqw}
+#root .draw-theme .round-sound {width:6.5cqw}
+#root .draw-theme .wg-wallet {
+  position:relative;margin-top:5.15cqw;background:#192641;
+  padding:4.7cqw 6% 4.3cqw;border-radius:5.6cqw;
+}
+.draw-theme .wg-wallet::before {
+  content:"";position:absolute;z-index:-1;pointer-events:none;
+  inset:-5.15cqw -3.42% auto;height:96cqw;background:var(--orange);border-radius:0 0 14cqw 14cqw;
+}
+#root .draw-theme .wg-wallet strong {font-size:5.25cqw;padding-right:7.5cqw;line-height:1.35}
+#root .draw-theme .wg-wallet strong button {left:auto;right:0;width:5.8cqw;color:white}
+#root .draw-theme .wg-wallet p {margin:2cqw 0 5.3cqw;font-size:3.85cqw}
+.draw-theme .wg-wallet p::before {content:"";display:inline-block;width:5cqw;height:3.5cqw;vertical-align:-.4cqw;border-radius:.6cqw;margin-right:1.7cqw;background:radial-gradient(circle at 80% 50%,#192641 7%,#48dcca 10% 19%,transparent 21%),#0bbbad}
+#root .draw-theme .wg-wallet div button {min-height:10cqw;padding:0;font-size:4.3cqw}
+#root .draw-theme .wg-free {color:#24202f}
+#root .draw-theme nav {margin-top:4.3cqw;background:#192641;border-radius:3.3cqw;box-shadow:none}
+#root .draw-theme nav button {height:25.75cqw;font-size:3.5cqw;font-weight:400;color:#8291b0;line-height:1.45;padding:2cqw 0 0}
+#root .draw-theme .wingo-clock {display:block;width:12.8cqw;margin:0 auto .2cqw}
+#root .wg.draw-theme nav[aria-label] button[aria-pressed=true] {background:#2d3b4d;box-shadow:none;color:white}
+#root .wg.draw-theme nav[aria-label] button[aria-pressed=true]::after {display:none}
+#root .draw-theme nav button .wg-duration-label {color:inherit;background:none;box-shadow:none;font-weight:inherit}
+#root .draw-theme .wg-ticket {
+  margin-top:5.35cqw;background:var(--orange);padding:2.8cqw 0;
+  border-radius:2.3cqw;font-size:3.55cqw;min-height:28cqw;
+  mask:radial-gradient(circle at 50% 0,transparent 2cqw,black 2.2cqw) intersect,
+       radial-gradient(circle at 50% 100%,transparent 2cqw,black 2.2cqw);
+}
+.draw-theme .wg-ticket>div {padding-inline:6.5%}
+.draw-theme .wg-ticket>div+div {border-color:#ffffffab;display:flex;flex-direction:column;justify-content:space-between}
+.draw-theme .wg-ticket button {height:6.65cqw;border-color:white;font-size:3.2cqw;font-weight:500;text-transform:capitalize}
+.draw-theme .wg-ticket p {margin:1.95cqw 1.5cqw;font-size:3.15cqw;font-weight:500}
+.draw-theme .wg-ticket strong {font-size:3.9cqw;white-space:nowrap;letter-spacing:-.1cqw}
+.draw-theme .wg-count {gap:1.2cqw;font-size:5.3cqw;margin:1cqw 0 2.65cqw}
+.draw-theme .wg-count span,.draw-theme .wg-count span:nth-child(3) {width:5.6cqw;background:white;color:var(--red);line-height:8.5cqw;padding:0}
+#root .draw-theme .wg-board {margin-top:3.4cqw;padding:2.1cqw;background:var(--panel);border-radius:2.7cqw}
+.draw-theme .wg-colors {gap:4.3cqw}
+.draw-theme .wg-colors button,.draw-theme .wg-size button {height:10.1cqw;font-size:4.1cqw;font-weight:600}
+.draw-theme .wg-Violet {background:#b55bff}
+.draw-theme .wg-numbers {background:#101420;margin:3.7cqw 0;padding:2.5cqw 1.4cqw;row-gap:1.65cqw}
+.draw-theme .wg-numbers button {width:15.1cqw}
+.draw-theme .wg-ball {background:radial-gradient(circle at 50% 0,#ffffffa6,transparent 60%),linear-gradient(var(--top) 46%,var(--base) 54%)}
+.draw-theme .wg-ball::before {background:repeating-conic-gradient(from 15deg,#fff9 0 30deg,transparent 31deg 60deg);mask:radial-gradient(circle,transparent 52%,black 54%)}
+.draw-theme .wg-ball b {font:800 6.7cqw/1 LobbyPoppins,system-ui,sans-serif;background:linear-gradient(var(--top) 48%,var(--base) 52%) text,linear-gradient(white 35%,#ffffffac) padding-box}
+.draw-theme .wg-recent .wg-ball {width:7cqw}
+.draw-theme .wg-recent b {font-size:3.2cqw}
+.draw-theme .wg-actions {gap:1.4cqw}
+.draw-theme .wg-board .wg-actions button {background:#0f1421;color:#8495b4;font-size:3.55cqw;min-height:8.5cqw}
+.draw-theme .wg-board .wg-actions button:first-child {background:transparent;color:var(--red);font-size:4cqw;min-height:9.4cqw}
+.draw-theme .wg-board .wg-actions button[aria-pressed=true] {background:#263651;color:white}
+.draw-theme .wg-size {margin-top:2.9cqw}
+.draw-theme .wg-size button {font-size:4.45cqw;font-weight:500}
+.draw-theme .wg-Big {background:#ff9933}
+.draw-theme .wg-Small {background:#70a8f5}
+.draw-theme .wg-board p {font-size:2.8cqw}
+#root .draw-theme .round-history {--panel:#131a29;margin-top:3.4cqw;font:400 3.45cqw/1.3 LobbyPoppins,system-ui,sans-serif}
+#root .draw-theme .history-tabs {gap:2.6cqw;margin:0 0 4.3cqw}
+#root .draw-theme .history-tabs button {min-height:10.3cqw;font-size:4cqw;color:#a3afc2}
+#root .draw-theme .history-tabs button:first-child {flex:1.58}
+#root .draw-theme .history-tabs button:last-child {flex:1.28}
+#root .draw-theme .history-tabs button[aria-pressed=true] {background:var(--orange);color:white}
+#root .draw-theme .history-pager button:enabled {background:var(--orange)}
+#root .draw-theme .history-pager button:disabled {background:#26334a;color:#8995a8}
+.draw-theme .round-history th {background:#fa7414;height:11.6cqw}
+.draw-theme .round-history td {height:11.25cqw}
+.draw-theme .round-history td:first-child {width:42%;white-space:nowrap;letter-spacing:-.05cqw}
+.draw-theme .round-history table.draw-results td:first-child time+small {display:none}
+.draw-theme .history-number {font-size:7.2cqw}
+.draw-theme .history-number.Violet {background-image:linear-gradient(#ff595c 50%,#b55bff 50%)}
+.draw-theme .history-number.Green.Violet {background-image:linear-gradient(#35bf84 50%,#b55bff 50%)}
+.draw-theme .history-colors {gap:3cqw}
+.draw-theme .history-colors i {width:2.8cqw;height:2.8cqw}
+.draw-theme .history-colors .Violet {--ball:#b55bff}
+
+#root .draw-theme :is(.k3-panel,.five-board,.five-results) {
+  background:var(--panel);border-radius:2.7cqw;margin:3.4cqw 0 0;padding:2.2cqw;
+}
+#root .draw-theme :is(.k3-round,.five-period) {
+  background:var(--orange);color:white;align-items:center;gap:0;
+  border-radius:2.3cqw;font-size:3.45cqw;font-weight:600;padding:3.3cqw 2.8cqw;
+  mask:radial-gradient(circle at 50% 0,transparent 1.8cqw,black 2cqw) intersect,
+       radial-gradient(circle at 50% 100%,transparent 1.8cqw,black 2cqw);
+}
+.draw-theme :is(.k3-round,.five-period)>div {width:50%}
+#root .draw-theme :is(.k3-round,.five-period)>div:last-child {width:48%;border-left:1px dashed #ffffffb0}
+.draw-theme :is(.k3-round,.five-period) time {font-size:4.1cqw;white-space:nowrap}
+.draw-theme :is(.k3-round,.five-period) button {font-size:2.8cqw;border-color:white;color:white;padding:1cqw 1.6cqw}
+.draw-theme :is(.k3-round,.five-period) .wg-count {margin:1.5cqw 0 0}
+#root .draw-theme :is(.k3-round,.five-period) .wg-count span {background:white;color:#ff595c;width:6cqw;font-size:5cqw;line-height:8cqw}
+.draw-theme .k3-tabs {gap:1cqw;margin:3cqw 0}
+.draw-theme :is(.five-tabs,.k3-tabs) button {background:#26334a;color:#bdc6d5;border-radius:1.7cqw;font-size:3cqw}
+.draw-theme :is(.five-tabs,.k3-tabs) button[aria-pressed=true] {background:var(--orange);color:white}
+.draw-theme .k3-totals .wg-ball b {font-size:5.35cqw}
+.draw-theme .k3-pattern button {background:var(--orange)}
+.draw-theme .five-tabs {border:none}
+.draw-theme .five-results {font-size:3.15cqw}
+.draw-theme .five-results b {background:#2e405d;color:white;font-size:4cqw}
+.draw-theme .five-results>b {background:var(--orange)}
+.draw-theme .five-reels {border:1.7cqw solid #384a62;background:#0c1421;margin:3cqw 0}
+.draw-theme .five-reels:before,.draw-theme .five-reels:after {border-left-color:#ff992d}
+.draw-theme .five-reels div {background:#18243a}
+.draw-theme .five-reels b {color:#273550}
+.draw-theme .five-reels [data-active=true] b {background:#ff9426;box-shadow:0 -1.98em #ff9426,0 1.98em #ff9426;color:white}
+.draw-theme .five-sides button {font-size:3.4cqw;background:#ff9735;font-weight:600}
+.draw-theme .five-sides button:nth-child(2) {background:#649fec}
+.draw-theme .five-sides button:nth-child(3) {background:#fa595d}
+.draw-theme .five-sides button:nth-child(4) {background:#18b568}
+.draw-theme .five-digits {background:#101420;border-radius:2.6cqw;padding:2cqw;gap:2cqw}
+.draw-theme .five-digits b {width:12cqw;height:12cqw;background:radial-gradient(circle at 50% 30%,white,#ffe4c9);border:1.2cqw solid #ff9635;color:#e76708;font:bold 5.4cqw/1 system-ui;margin-bottom:.8cqw}
+.draw-theme .five-digits small {color:#b1bfd2}
+.draw-theme .round-history :is(.history-digits,.five-total) b {width:3.9cqw;font-size:2.8cqw}

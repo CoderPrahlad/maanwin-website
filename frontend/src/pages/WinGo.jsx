@@ -28,6 +28,7 @@ function Ball({ number }) {
 
 export default function WinGo({
   multiplier,
+  game,
   multipliers,
   onMultiplierChange,
   data,
@@ -180,7 +181,7 @@ export default function WinGo({
           <Countdown left={left} />
 
           <strong>
-            <Period ms={data.closes_at} />
+            <Period ms={data.closes_at} game={game} seconds={seconds} />
           </strong>
         </div>
       </section>

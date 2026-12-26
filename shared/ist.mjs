@@ -21,7 +21,24 @@ export function when(value) {
   const c=calendar(value);
   return c ? c.date+' '+c.time : '—';
 }
-export function periodId(value) {
+// Use the round active at the reference instant, even mid-round (5 min).
+const winGoStart=Date.parse('2026-12-26T23:06:00+05:30');
+const winGoBase=new Map([
+  [30,20261226100052108n],
+  [60,20261226100011056n],
+  [180,20261226100020354n],
+  [300,20261226100030212n]
+]);
+export function periodId(value,game,seconds) {
+  const base=game==='wingo'&&winGoBase.get(Number(seconds));
+  if(base&&value!=null){
+    const close=Number(value);
+    if(Number.isSafeInteger(close)){
+      const interval=Number(seconds)*1000;
+      const index=Math.floor(close/interval)-1-Math.floor(winGoStart/interval);
+      return String(base+BigInt(index));
+    }
+  }
   const c=calendar(value);
   return c ? (c.iso+c.clock).replace(/\D/g,'') : '—';
 }

@@ -117,7 +117,32 @@ function Empty({ title, description }) {
   );
 }
 
-function RecordCard({ item, type }) {
+function TicketReply({ticket,onSent}) {
+  const [busy,setBusy]=useState(false);
+  const [error,setError]=useState('');
+  async function send(event) {
+    event.preventDefault();
+    const body=event.currentTarget.elements.reply.value.trim();
+    if (!body || busy) return;
+    setBusy(true);
+    setError('');
+    try {
+      await api('/content/support',{method:'POST',body:JSON.stringify({ticket,body})});
+      onSent();
+    } catch (err) {
+      setError(err.message || 'Could not send reply.');
+      setBusy(false);
+    }
+  }
+  return <form onSubmit={send}>
+    <textarea name="reply" aria-label="Reply to ticket" required maxLength={1000} disabled={busy}
+      style={styles.textarea} placeholder="Reply to this member"/>
+    {error&&<p role="alert">{error}</p>}
+    <button disabled={busy} style={styles.primaryButton}>{busy?'Sending...':'Send reply'}</button>
+  </form>;
+}
+
+function RecordCard({ item, type, onSent }) {
   const [expanded, setExpanded] = useState(false);
 
   const title =
@@ -171,6 +196,7 @@ function RecordCard({ item, type }) {
         {expanded ? "Hide Details" : "View Details"}
       </button>
 
+      {onSent && item.status==='open' && <TicketReply ticket={item.id} onSent={onSent}/>}
       {expanded && (
         <div style={styles.details}>
           {fields.length ? (
@@ -1272,6 +1298,7 @@ export default function Support({
                     key={item.id ?? index}
                     item={item}
                     type={page}
+                    onSent={page==='Customer Service'&&!readOnly?()=>setReload(n=>n+1):null}
                   />
                 )
               )}

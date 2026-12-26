@@ -8,10 +8,10 @@ import './LotteryHistory.css';
 
 const sum = numbers=>numbers.reduce((a,b)=>a+b,0);
 
-function Results({game,rows}) {
+function Results({game,rows,seconds}) {
   const k3=game==='k3';
   const digits=game==='5d';
-  return <table>
+  return <table className="draw-results">
     <thead><tr><th>Period</th>
       {k3 ? <><th colSpan="3">Sum</th><th>Results</th></>
         : digits ? <><th>Result</th><th>Sum</th></>
@@ -21,7 +21,7 @@ function Results({game,rows}) {
       const n=sum(result);
       const colors=numberColors(n);
       return <tr key={closes_at}>
-        <td><Period ms={closes_at}/><small>{when(closes_at)}</small></td>
+        <td><Period ms={closes_at} game={game} seconds={seconds}/><small>{when(closes_at)}</small></td>
         {k3 ? <>
           <td>{n}</td><td>{n<11?'Small':'Big'}</td><td>{n%2?'Odd':'Even'}</td>
           <td><Faces values={result}/></td>
@@ -46,7 +46,7 @@ function Personal({rows,game}) {
   return <table>
     <thead><tr><th>Period</th><th>Pick</th><th>Match</th><th>Result</th></tr></thead>
     <tbody>{rows.map(row=><tr key={row.id??row.closes_at+'-'+row.seconds+'-'+row.choice}>
-      <td><Period ms={row.closes_at}/><small>{duration(row.seconds)}</small></td>
+      <td><Period ms={row.closes_at} game={game} seconds={row.seconds}/><small>{duration(row.seconds)}</small></td>
       <td>{row.choice.replace(':',' ')}{row.submitted_at&&<small>{when(row.submitted_at)}</small>}</td>
       <td>{row.archived?'Archived':row.correct==null?'Pending':row.correct?'Correct':'Miss'}</td>
       <td>{row.result ? game==='k3'?<Faces values={row.result}/>:row.result.join(' ') : '—'}</td>
@@ -101,7 +101,7 @@ export default function LotteryHistory({game,seconds,history,mine,total,practice
       : request && older.error ? <p role="alert">Could not load this page. Try again.</p>
       : !rows?.length ? <p>{personal?'No predictions yet':'Waiting for the first result'}</p>
       : tab==='Chart' ? <Chart history={history} game={game}/>
-      : personal ? <Personal rows={rows} game={game}/> : <Results game={game} rows={rows}/>}
+      : personal ? <Personal rows={rows} game={game}/> : <Results game={game} seconds={seconds} rows={rows}/>}
     {tab!=='Chart' && <div className="history-pager">
       <button aria-label="Previous page" disabled={page===1} onClick={()=>setPage(page-1)}>‹</button>
       <span aria-live="polite">{page}/{pages}</span>

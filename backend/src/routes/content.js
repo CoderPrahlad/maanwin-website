@@ -67,7 +67,7 @@ module.exports=function content(can){
       if(!row)reject(404,'Ticket not found');
       const user=row.actor_id;
       await db.query("INSERT INTO notifications(user_id,title,body) VALUES(?,'Club support',?)",[user,body]);
-      await db.query("INSERT INTO audit_logs(actor_type,actor_id,action,entity_id) VALUES('admin',?,'ticket.reply',?)",[req.admin.id,ticket]);
+      await db.query("INSERT INTO audit_logs(actor_type,actor_id,action,entity_id,new_value) VALUES('admin',?,'ticket.reply',?,?)",[req.admin.id,ticket,JSON.stringify({body})]);
     });
     res.json({sent:true});
   }));

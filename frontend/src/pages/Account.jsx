@@ -1,3 +1,4 @@
+import MemberSupport from './MemberSupport';
 import {PaymentTools} from './PaymentParts';
 import {useLanguage} from '../Language';
 import ProfileHome from './ProfileHome';
@@ -161,14 +162,6 @@ function AccountForm({ view, user, done }) {
 
         await changePassword(f.current, f.password);
         done('Password changed');
-      } else {
-        const { data } = await client.post('/club/support', {
-          body: f.body
-        });
-
-        done(
-          `Message #${data.id} sent. Replies appear in Notifications.`
-        );
       }
     } catch (err) {
       setError(errorText(err));
@@ -236,28 +229,14 @@ function AccountForm({ view, user, done }) {
             />
           </label>
         </>
-      ) : (
-        <label>
-          Message to support
-          <textarea
-            name="body"
-            rows={5}
-            minLength={4}
-            maxLength={1000}
-            placeholder="Do not include your password or OTP."
-            required
-          />
-        </label>
-      )}
+      ) : null}
 
       {error && <p role="alert">{error}</p>}
 
       <button className="member-primary" disabled={busy}>
         {busy
           ? 'Please wait...'
-          : view === 'Support'
-            ? 'Send message'
-            : 'Save changes'}
+          : 'Save changes'}
       </button>
     </form>
   );
@@ -1208,6 +1187,8 @@ export default function Account() {
     }
   }
 
+  if (view === 'Support') return <MemberSupport close={()=>open('')} />;
+
   const mainBalance = wallet.data?.balance;
 
   return (
@@ -1303,7 +1284,7 @@ export default function Account() {
                     </p>
                   )
                   : (
-                    ['Support', 'Edit profile', 'Change password']
+                    ['Edit profile', 'Change password']
                       .includes(view) && (
                       <AccountForm
                         key={view}
@@ -1407,10 +1388,6 @@ export default function Account() {
 
                 {view === 'VIP' && (
                   <AccountVip user={me} />
-                )}
-
-                {view === 'Support' && (
-                  <p>{site?.support}</p>
                 )}
 
                 {['Terms','Privacy'].includes(view) && (

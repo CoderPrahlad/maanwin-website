@@ -35,3 +35,18 @@ body:has(.self-service[open]) {overflow:hidden}
   background:linear-gradient(#ffb22c,#fb7714);color:white;font-size:max(16px,4.3cqw);
 }
 .service-body summary {cursor:pointer;color:#ffb22c}
+.member-service {font-family:LobbyPoppins,AuthPoppins,system-ui,sans-serif}
+.member-service .service-bar h1,.member-service h2 {font-weight:600}
+.member-service .service-list span {white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.member-service .service-list {padding-top:1cqw}
+.member-service footer {position:sticky;bottom:0;background:#101420;padding:3cqw 3.5cqw calc(2cqw + env(safe-area-inset-bottom))}
+.member-service footer .service-action {margin:0}
+.member-service details,.service-ticket,.service-form {background:#131a2a;padding:4cqw;border-radius:3cqw;margin-top:3cqw}
+.member-service details>*:not(summary) {display:block;margin-top:12px}
+.service-form textarea {display:block;width:100%;padding:12px;border:1px solid #354761;border-radius:10px;margin-top:12px;background:#101420;color:white;font-size:16px}
+.service-ticket p,.service-ticket blockquote {white-space:pre-wrap;overflow-wrap:anywhere}
+.service-ticket small {display:block;color:#a2b4ca}
+.service-ticket strong,.service-refresh,.service-ticket a {color:#ffa128}
+.service-refresh {display:block;margin:16px 0 0 auto}
+.service-ticket blockquote {padding:12px;background:#202937;border-radius:10px}
+.service-form [role=alert] {color:#ff857d}

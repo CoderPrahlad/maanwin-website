@@ -126,6 +126,54 @@ router.get('/invitations', wrap(async (req, res) => {
   res.set('Cache-Control','no-store').json({refs,team,commission,credits,today});
 }));
 
+// Customer support
+router.get('/support', wrap(async (req, res) => {
+  const [tickets] = await pool.query(
+    `SELECT t.id,t.created_at,JSON_UNQUOTE(JSON_EXTRACT(t.new_value,'$.body')) AS body,
+       r.id IS NOT NULL AS answered,
+       JSON_UNQUOTE(JSON_EXTRACT(r.new_value,'$.body')) AS reply
+     FROM audit_logs t
+     LEFT JOIN audit_logs r ON r.id=(
+       SELECT MAX(a.id) FROM audit_logs a
+       WHERE a.action='ticket.reply' AND a.actor_type='admin' AND a.entity_id=t.id
+     )
+     WHERE t.action='club.support' AND t.actor_type='user' AND t.actor_id=?
+     ORDER BY t.id DESC LIMIT 50`, [req.user.sub]
+  );
+  res.set('Cache-Control','no-store').json({tickets});
+}));
+
+const supportLimit = require('express-rate-limit')({
+  windowMs:60000, max:5, keyGenerator:req=>String(req.user.sub),
+  message:{error:'Please wait a minute before sending another request.'}
+});
+router.post('/support', supportLimit, wrap(async (req, res) => {
+  const { body } = validate(
+    Joi.object({
+      body: Joi.string()
+        .trim()
+        .min(4)
+        .max(1000)
+        .required()
+    }),
+    req.body
+  );
+
+  const [ticket] = await pool.query(
+    `INSERT INTO audit_logs
+       (actor_type,actor_id,action,new_value)
+     VALUES('user',?,'club.support',?)`,
+    [
+      req.user.sub,
+      JSON.stringify({ body })
+    ]
+  );
+
+  res.status(201).json({
+    id: ticket.insertId
+  });
+}));
+
 router.use((req, res, next) => {
   res.set('Cache-Control', 'no-store');
 
@@ -357,34 +405,6 @@ router.post('/read', wrap(async (req, res) => {
   );
 
   res.json({ ok: true });
-}));
-
-// Customer support
-router.post('/support', wrap(async (req, res) => {
-  const { body } = validate(
-    Joi.object({
-      body: Joi.string()
-        .trim()
-        .min(4)
-        .max(1000)
-        .required()
-    }),
-    req.body
-  );
-
-  const [ticket] = await pool.query(
-    `INSERT INTO audit_logs
-       (actor_type,actor_id,action,new_value)
-     VALUES('user',?,'club.support',?)`,
-    [
-      req.user.sub,
-      JSON.stringify({ body })
-    ]
-  );
-
-  res.status(201).json({
-    id: ticket.insertId
-  });
 }));
 
 // Demo Coins bonus claims permanently disabled

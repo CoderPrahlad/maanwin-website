@@ -2,6 +2,7 @@ import Logo from '../components/Logo';
 ﻿import { useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import './LotteryFrame.css';
+import './LotteryTheme.css';
 
 export const duration = seconds =>
   seconds < 60 ? seconds + 'sec' : seconds / 60 + ' Min';
@@ -160,6 +161,7 @@ export default function LotteryFrame({
     else navigate('/wallet');
   }
   const isK3 = name === 'K3';
+  const themed = ['WinGo', 'TRX WinGo', 'K3', '5D'].includes(name);
 
   const durations = isK3
     ? [
@@ -177,7 +179,7 @@ export default function LotteryFrame({
   }
 
   return (
-    <div className={isK3 ? 'wg k3' : 'wg'}>
+    <div className={themed ? 'wg draw-theme' + (isK3 ? ' k3' : '') : 'wg'}>
       <header>
         <Link to="/" aria-label="Back to Home">
           ‹
@@ -186,9 +188,16 @@ export default function LotteryFrame({
         <h1 className="sr-only">{name}</h1>
         <Link to="/" className="round-brand" aria-label="Maan Win home"><Logo/></Link>
 
+        {themed && <Link to="/account?view=Support" aria-label="Customer support">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6">
+            <path d="M2 15v-3a10 10 0 0 1 20 0v3M5 11V9a7 7 0 0 1 14 0v2M19 17v2a2 2 0 0 1-2 2h-5"/>
+            <rect x="2" y="11" width="4" height="6" rx="1"/><rect x="18" y="11" width="4" height="6" rx="1"/>
+            <path d="M8 12h8m-7 3q3 4 6 0"/>
+          </svg>
+        </Link>}
         {sound}
 
-        <button
+        {!themed && <><button
           type="button"
           onClick={() => open('How to play')}
           aria-label="Game rules"
@@ -201,7 +210,7 @@ export default function LotteryFrame({
           aria-label="Round history"
         >
           ↶
-        </a>
+        </a></>}
       </header>
 
       <section className="wg-wallet">
@@ -244,7 +253,7 @@ export default function LotteryFrame({
 
       {currency==='DEMO' && Number.isFinite(walletBalance) && <p className="wg-free">Viewer coins · {walletBalance.toLocaleString('en-IN')} · No cash value</p>}
       {data.practice&&<p className="wg-free">Practice points · {practicePoints.toLocaleString("en-IN")} · Wallet unchanged</p>}
-      <aside>
+      {!themed && <aside>
         <svg
           width="20"
           height="20"
@@ -272,7 +281,7 @@ export default function LotteryFrame({
         >
           Detail
         </button>
-      </aside>
+      </aside>}
 
       <nav aria-label={name + ' round duration'}>
         {durations.map(s => (
@@ -287,9 +296,9 @@ export default function LotteryFrame({
               }
             }}
           >
-            <Clock
+            {themed ? <img className="wingo-clock" src={s===seconds?'/images/wingo/selected.webp':'/images/wingo/clock.webp'} alt=""/> : <Clock
               seconds={s === seconds ? left : 0}
-            />
+            />}
 
             {isK3 ? (
               <span className="wg-duration-label">
@@ -330,7 +339,7 @@ export default function LotteryFrame({
         {panel === 'Announcement' && data.message}
 
         {panel === 'How to play' && (
-          <p>{rules}</p>
+          themed ? <>{rules}{data.message && <p className="mt-3">{data.message}</p>}</> : <p>{rules}</p>
         )}
       </dialog>
     </div>

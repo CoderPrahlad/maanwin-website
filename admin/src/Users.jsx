@@ -526,7 +526,7 @@ export default function Users({admin,onLogout}){
           page==='Theme Control'?<ThemeControl readOnly={readOnly || !can('site.manage')}/>:
           page==='Verification settings'?<PaymentSettings readOnly={readOnly}/>:['Payment records','Transaction reports'].includes(page)?<Members readOnly={readOnly} focus={focus} can={visibleToUser} records report={page!=='Payment records'}/>:
           ['Customer Service','Users Feedback','Live Chat','Telegram','Go to Website'].includes(page)
-            ?<Support page={page} readOnly={readOnly} websiteUrl={import.meta.env.VITE_KHELV_WEBSITE_URL||''} telegramUrl={import.meta.env.VITE_KHELV_TELEGRAM_URL||''}/>
+            ?<Support page={page} readOnly={readOnly || (page==='Customer Service' && !can('users.manage') && !can('support.manage'))} websiteUrl={import.meta.env.VITE_KHELV_WEBSITE_URL||''} telegramUrl={import.meta.env.VITE_KHELV_TELEGRAM_URL||''}/>
             :['Administrators','Roles & permissions'].includes(page)
               ?<Access page={page} readOnly={readOnly} createViewer={focus==='viewer'}/>
               :<Settings page={page} readOnly={readOnly}/>}
