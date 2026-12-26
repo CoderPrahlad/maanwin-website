@@ -1,0 +1,122 @@
+.login-bonus {
+  margin:auto;
+  width:min(100vw,400px,65dvh);
+  max-width:100vw;
+  max-height:100dvh;
+  padding:0 0 min(3vw,12px);
+  border:none;
+  background:transparent;
+  color:white;
+  text-align:center;
+  container-type:inline-size;
+  font-family:AuthPoppins,system-ui,sans-serif;
+  line-height:1.3;
+  scrollbar-width:none;
+}
+.login-bonus::backdrop {background:rgba(1,3,6,.86)}
+.login-bonus .bonus-close {
+  display:block;margin-left:auto;width:40px;height:40px;
+  color:#ffedc9;font-size:26px;line-height:1;
+}
+.login-bonus h2 {
+  font-size:8.55cqw;font-weight:700;letter-spacing:-.04em;
+  background:linear-gradient(#fff19d 17%,#ffa62f 39%,#975217 53%,#fff277 73%);
+  background-clip:text;color:transparent;
+}
+.bonus-stage {position:relative;aspect-ratio:1.36;isolation:isolate;pointer-events:none}
+.bonus-stage img {position:absolute;height:auto}
+.bonus-stand {width:54%;left:23%;bottom:7%;filter:drop-shadow(0 3px 5px #69beff60)}
+.bonus-chest {width:36%;left:32%;bottom:16%;filter:drop-shadow(0 5px 4px #6e350a66)}
+.bonus-rays {
+  position:absolute;top:50%;left:50%;width:88%;aspect-ratio:1;
+  border-radius:50%;
+  background:radial-gradient(circle,#fffcdc 0%,#ffe285aa 19%,transparent 49%),
+    repeating-conic-gradient(from 6deg,#ffefb88c 0deg,transparent 3deg 9deg,#ffc05c55 12deg,transparent 16deg 24deg),
+    repeating-conic-gradient(transparent 0deg 7deg,#fff1bc8c 8deg,transparent 9deg 20deg);
+  mask-image:radial-gradient(circle,#000 16%,#000b 32%,transparent 68%);
+  transform:translate(-50%,-50%);
+  animation:bonus-spin 15s linear infinite;
+}
+.bonus-rays::after {
+  content:"";position:absolute;inset:7%;border-radius:50%;
+  background:repeating-conic-gradient(#fff1be77,transparent 1.3deg 4deg,#ffcc8022 6deg,transparent 10deg 18deg);
+}
+@keyframes bonus-spin {to {transform:translate(-50%,-50%) rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.bonus-rays {animation:none}}
+.login-bonus h3 {color:#ffce85;font-size:4.7cqw;font-weight:700}
+.login-bonus p {font-size:max(13px,3.55cqw);font-weight:500;width:80%;margin:1.4cqw auto 4.5cqw}
+.login-bonus .bonus-action {
+  display:inline-flex;align-items:center;justify-content:center;min-height:max(44px,12cqw);
+  padding:0 6cqw;border-radius:99px;background:linear-gradient(#ffb22d,#fa7714);
+  color:white;font-size:max(16px,4.3cqw);font-weight:500;
+}
+
+.login-bonus > .bonus-action {min-width:43cqw}
+.bonus-value.long-value {font-size:5.5cqw}
+.bonus-value {
+  position:absolute;top:5%;left:0;width:100%;font-size:9cqw;letter-spacing:-.04em;
+  color:#ff3968;text-shadow:0 3px 10px #09020a;z-index:1;
+}
+.bonus-open {width:63%;left:18.5%;bottom:5%}
+.bonus-coins {position:absolute;top:54%;left:50%;width:0;height:0}
+.bonus-coins i {
+  position:absolute;left:-1.5cqw;bottom:0;width:3cqw;height:4cqw;
+  background:linear-gradient(105deg,#fff68b,#ffcf20 44%,#e98a04);
+  border-radius:50%;border:1px solid #ffe379;
+  box-shadow:inset 0 0 0 2px #de820780,2px 0 #bc6900,0 0 6px #fff67685;
+  animation:coin-flight linear infinite;
+}
+@keyframes coin-flight {
+  0% {transform:translate(0,0) rotateY(0);opacity:0;animation-timing-function:ease-out}
+  10% {opacity:1}
+  48% {transform:translate(calc(var(--drift)*.5),var(--rise)) rotateY(350deg);animation-timing-function:ease-in}
+  76% {opacity:1}
+  100% {transform:translate(var(--drift),5cqw) rotateY(690deg);opacity:0}
+}
+@media(prefers-reduced-motion:reduce){.bonus-coins {display:none}}
+.login-bonus:has(.bonus-details) {width:min(100vw,400px,56dvh);padding:0}
+.bonus-details {position:relative;padding:2cqw 0}
+.bonus-details .bonus-close {position:absolute;right:0;top:0;z-index:5}
+.bonus-wrap {position:relative;height:139cqw}
+.bonus-wrap img {position:absolute;pointer-events:none}
+.gift-lid {top:0;left:10%;width:80%}
+.bonus-details h2 {
+  position:absolute;top:11cqw;width:100%;color:#fff1ca;font-size:5.1cqw;
+  text-shadow:0 2px 3px #924500;font-weight:600;letter-spacing:0;
+}
+.gift-panel {
+  position:absolute;inset:25cqw 15% 13cqw;padding:5cqw;
+  background:#202938 url('/images/login-bonus/lucky_box_coin_glow.webp') bottom center/100% auto no-repeat;
+  border-radius:3.8cqw;box-shadow:inset 0 0 2cqw #051224;color:#96adca;
+  font-size:3.4cqw;
+}
+.gift-panel:before {content:'';position:absolute;inset:2.6cqw;border:1px solid #59677a;border-radius:3cqw;pointer-events:none}
+.gift-balance {
+  display:flex;align-items:center;justify-content:space-between;gap:1cqw;
+  color:#cfe0fa;background:#171e29;border:1px solid #354259;
+  padding:.7cqw 2.4cqw;border-radius:2cqw;font-weight:600;
+}
+.gift-balance strong {font-size:5.1cqw;color:#ff9319}
+.gift-balance.long-value {font-size:2.7cqw}
+.gift-balance.long-value strong {font-size:3.2cqw;overflow-wrap:anywhere}
+.gift-caption {margin:3cqw -2cqw 4.5cqw;font-size:3.1cqw}
+.gift-rate {position:relative;width:82%;margin:auto;padding:1.7cqw 0;border:1px dashed #7276c2;
+  border-radius:2cqw;color:#ffcc65;font-size:6.4cqw;font-weight:700;text-shadow:0 2px #a05b13}
+.gift-rate b {font-size:8.1cqw}
+.gift-rate small {position:absolute;left:2cqw;top:-2.6cqw;padding:.4cqw 2cqw;
+  background:#e84838;border-radius:4cqw;font-size:3cqw;text-shadow:none;color:white}
+.gift-label {margin:2cqw auto 1cqw;font-size:3.25cqw;font-weight:500}
+.gift-tiers {display:grid;grid-template-columns:1fr 1fr;gap:.9cqw}
+.gift-tiers div {padding:.7cqw .2cqw;background:#2d3644;border:1px solid #141c28;
+  border-radius:1.4cqw;font-size:3cqw;line-height:1.12;color:#bfc7d4}
+.gift-tiers div:nth-child(n+3) {grid-column:1/-1}
+.gift-tiers b {display:block;color:#ff932f}
+.gift-note {position:relative;margin-top:1.5cqw;font-size:2.9cqw;color:white;text-shadow:0 1px 3px #000}
+.gift-bottom {bottom:2%;left:10%;width:80%;z-index:2}
+.gift-ribbon_back {width:22%;bottom:14%;left:3%}
+.gift-ribbon_front {width:25%;bottom:0;right:2%;z-index:3}
+.gift-coin_left,.gift-coin_right {width:13%;z-index:2}
+.gift-coin_left {top:27%;left:7%}
+.gift-coin_right {top:42%;right:6%}
+.bonus-details .bonus-action {display:flex;margin:3.5cqw auto 0;width:72%;font-size:3.8cqw;min-height:max(40px,11cqw)}
+.bonus-details .bonus-history {color:#ff8600;background:#0009;border:1px solid currentColor}

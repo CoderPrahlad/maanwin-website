@@ -1,0 +1,74 @@
+#root .member:has(.wallet-deposit),#root .wallet-deposit,#root .ac-page:has(.ac-request){
+ --wallet-paint:linear-gradient(#ffb22a,#ff7914 87%,#d65d09);--ah-brand:var(--wallet-paint);
+ background:#101420;color:white;font-family:LobbyPoppins,system-ui,sans-serif
+}
+#root .wallet-deposit{container-type:inline-size;padding:0 4%;min-height:100dvh;display:flex;flex-direction:column}
+#root .wallet-deposit>header,#root .ac-page:has(.ac-request) .ac-fullview-header{
+ display:grid;grid-template-columns:24% 52% 24%;height:14cqw;background:#131a2a;position:sticky;top:0;z-index:6;align-items:center;padding:0 4%;min-height:48px
+}
+#root .wallet-deposit>header{margin:0 -4.35%;height:15cqw}
+#root :is(.wallet-deposit>header,.ac-page:has(.ac-request) .ac-fullview-header) h1{font:600 4.9cqw/1.25 LobbyPoppins,system-ui;text-align:center}
+#root :is(.wallet-deposit>header,.ac-page:has(.ac-request) .ac-fullview-header)>button:first-child{font-size:8cqw;text-align:left;padding-left:2cqw;color:white}
+.pay-tools{display:flex;justify-content:flex-end;align-items:center}
+#root .pay-tools :is(button,a){padding:1.25cqw;display:grid;place-items:center;background:none}
+.pay-tools img{width:6cqw;height:6cqw}
+.pay-balances{display:grid;grid-template-columns:1fr 1fr;gap:2%;margin:4% 0}
+.pay-balances>*{position:relative;display:grid;place-items:center;min-width:0;min-height:21cqw;background:#202937;border-radius:2.3cqw;border-top:2px solid #7b8592;overflow:hidden;padding:1.2cqw 0;font-size:4.2cqw;font-weight:500}
+.pay-balances>*:before{content:'';position:absolute;bottom:0;left:-1%;width:25%;height:54%;background:linear-gradient(white,#657180);mask:url('/images/profile/balance.svg') center/contain no-repeat}
+.pay-balances strong{font-size:5cqw;color:#ffae17;max-width:74%;margin-left:9%;text-align:center;overflow-wrap:anywhere}
+.pay-balances a:after{content:'›';position:absolute;right:4%;font-size:5cqw}
+#root .wallet-deposit .wallet-block{background:none;padding:0;margin:0 0 4cqw}
+#root .wallet-deposit .pay-inr{display:flex;flex-direction:column;gap:3.8cqw}
+#root .pay-label,#root .wallet-deposit .amount-title{font:400 3.6cqw/1.45 LobbyPoppins,system-ui;margin:0;color:white}
+.pay-label em{color:#ff554b}
+.pay-inr .wallet-presets{order:3;grid-template-columns:repeat(4,1fr);gap:3cqw 2cqw}
+#root .wallet-deposit .wallet-presets button{background:#131a2a;border:0;height:10cqw;font-size:3.7cqw;color:#96a8bd}
+#root .wallet-deposit .wallet-presets button[aria-pressed=true]{background:#ff7816;color:white}
+#root .wallet-deposit .wallet-amount,#root .ac-request .aw-amount{
+ display:flex;align-items:center;background:#131a2a;border:1px solid #314b70;border-radius:7px;height:12cqw;padding:0 4%;font-size:4cqw;margin:0;color:white
+}
+#root .wallet-amount input,#root .aw-amount input{color:#ffae17;border-left:1px solid #27374d;padding-left:3cqw;font:500 4cqw LobbyPoppins,system-ui}
+#root .wallet-method-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:2cqw;margin:3cqw 0 4cqw}
+#root .wallet-method-tile,#root .ac-request .aw-methods button{
+ background:#131a2a;color:#9aadc6;display:flex;align-items:center;justify-content:center;flex-direction:row;aspect-ratio:auto;min-height:13cqw;padding:1.2cqw;gap:1.5cqw;border:0;border-radius:2cqw
+}
+#root .wallet-method-tile.is-active,#root .ac-request .aw-methods button[aria-pressed=true]{background:var(--wallet-paint);color:white}
+#root .wallet-method-tile svg{width:8cqw;height:8cqw;flex:none;margin:0}
+#root .wallet-method-tile small{font:400 3.4cqw/1.24 LobbyPoppins,system-ui;white-space:normal;color:inherit}
+.pay-channel summary,.pay-notes summary{color:#a3b6ca;cursor:pointer;padding:1.5% 0}
+#root .wallet-recent,#root .wallet-deposit .wallet-channel-card,#root .wallet-deposit .wallet-recent button{background:#131a2a;border-color:#293951}
+#root .wallet-deposit .wallet-channel-card.is-active{border-color:#ff8916;color:#ffae17}
+#root .wallet-deposit footer{background:#101420;margin:auto 0 0;padding:3.2cqw 0 calc(3.2cqw + env(safe-area-inset-bottom))}
+#root .wallet-deposit footer button,#root .ac-request .aw-submit{background:var(--wallet-paint);width:100%;height:12cqw;border-radius:9cqw;padding:0;font:500 3.9cqw LobbyPoppins,system-ui}
+#root .wallet-deposit footer button:disabled,#root .ac-request .aw-submit:disabled{background:#3b4655;color:#a6b5c6}
+#root .ac-page:has(.ac-request) .ac-fullview-body{padding:1.5% 4%}
+#root .ac-request{--ah-brand:var(--wallet-paint);font-size:3.5cqw}
+#root .ac-request .pay-label{margin:5% 0}
+#root .ac-request .aw-amount button{color:#ff8016;font-weight:600;border-left:1px solid #27374d;padding-left:3%}
+#root .ac-request .aw-add{background:#131a2a;color:#ff8117;flex-direction:row;min-height:11cqw;font-size:3.55cqw;margin-top:5%;gap:2%;border-radius:2cqw}
+#root .ac-request .aw-add span{background:#ff8016;color:#131a2a;border-radius:50%;width:4.5cqw;height:4.5cqw;font-size:4cqw;border:0}
+#root .ac-request .aw-methods{grid-template-columns:repeat(2,1fr)}
+#root .ac-request .aw-methods button{grid-column:auto;font-size:3.2cqw;text-align:center}
+#root .ac-request .aw-methods small{display:block;font-size:2.6cqw}
+#root .ac-request .aw-form,#root .ac-request .aw-notes{background:none;padding:0;margin:5% 0;border:none}
+#root .ac-request .aw-line{background:#131a2a;border-radius:2cqw;padding:3%;color:#99afc6;font-size:3.3cqw;justify-content:space-between}
+#root .ac-request .aw-notes ul{border:none;padding:0;color:#a0b3c8}
+#root .ac-request .aw-details input{background:#101420;border:1px solid #324561;color:white}
+@media(max-height:620px){#root .wallet-deposit>header,#root .wallet-deposit footer{position:static}}
+#root .wallet-method-tile img{width:8cqw;height:8cqw;flex:none}
+#root .wallet-scan.is-active:after{top:auto;bottom:11%;height:10%;right:5%}
+#root .wallet-recent{border-radius:10px;padding:3%;margin-bottom:3%}
+#root .wallet-recent h2{font:500 3.7cqw LobbyPoppins,system-ui;margin-bottom:2%}
+#root .wallet-recent p{color:#9eafc6}
+#root .ac-request .aw-methods button .ah-icon{scale:1;margin-right:1.5cqw}
+#root .ac-request .aw-methods button .ah-upi{margin-right:3.5cqw}
+#root .ac-request .aw-methods button span{font-weight:500}
+#root .ac-request .aw-info{color:#ffa738;font:400 3cqw LobbyPoppins,system-ui}
+#root .ac-request .aw-notes li:before{color:#ff8217;background:none}
+#root .ac-request .aw-notes+h3 svg{color:#ff8a19}
+#root .ac-request .aw-methods button:first-child{order:4}
+#root .ac-request .aw-methods button[aria-pressed=true]{box-shadow:inset 0 0 0 1px #ffbe55}
+#root .pay-balances strong{font-size:clamp(15px,4.7cqw,23px)}
+#root .pay-balances>*:before{pointer-events:none}
+#root .pay-balances>:last-child:before{mask-image:url('/images/profile/balance.svg')}
+#root .pay-balances>:last-child strong:before{content:'↗';position:absolute;bottom:22%;left:6%;font:700 4cqw system-ui;color:#dde4ee}

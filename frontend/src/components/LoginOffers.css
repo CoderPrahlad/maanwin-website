@@ -1,0 +1,30 @@
+.login-offers {
+  margin:auto;border:0;background:transparent;color:white;padding:0;
+  width:min(86vw,344px,calc((100dvh - 154px) * .8));max-width:100vw;
+  max-height:100dvh;container-type:inline-size;font:500 14px/1.3 AuthPoppins,system-ui,sans-serif;
+}
+.login-offers::backdrop {background:rgb(0 0 0 / 86%)}
+.offer-poster {aspect-ratio:4/5;display:grid;align-items:end;justify-items:center}
+.offer-poster img,.offer-poster button {width:100%;height:100%;object-fit:contain;object-position:bottom}
+.deposit-preview {position:relative;width:100%;height:100%}
+.deposit-preview table {
+  position:absolute;top:56%;left:7%;width:86%;height:28%;table-layout:fixed;
+  font:700 3.3cqw/1 Arial,sans-serif;text-align:center;border-collapse:separate;border-spacing:0 .22cqw;
+}
+.deposit-preview th {text-transform:uppercase;font-size:2.7cqw;background:linear-gradient(#fa8a13,#cf3703)}
+.deposit-preview td {background:linear-gradient(#323b45,#15191d)}
+.deposit-preview :is(td,th):first-child {border-radius:1.5cqw 0 0 1.5cqw}
+.deposit-preview :is(td,th):last-child {border-radius:0 1.5cqw 1.5cqw 0}
+.deposit-preview td+td {color:#ffe066;position:relative}
+.deposit-preview td+td:before {content:"\2192";position:absolute;left:0;transform:translateX(-50%);color:#ffae28}
+.offer-options {display:flex;overflow:hidden;border-radius:0 0 10px 10px;background:#1b263e}
+.offer-options button {width:50%;min-height:44px;color:#9ca5b7;font-size:max(13px,4.15cqw)}
+.offer-options [aria-pressed=true] {color:white;background:#1e2837;font-weight:600}
+.offer-mute,.offer-close {display:flex;justify-content:center;align-items:center;cursor:pointer}
+.offer-mute {min-height:52px;gap:7px;color:#aeb6c7;font-size:max(13px,4cqw)}
+.offer-mute input {width:19px;height:19px;appearance:none;border:1px solid #98a8bd;border-radius:6px;background:#151d2c}
+.offer-mute input:checked {background:#ff8300;border-color:#45e8d5}
+.offer-mute input:checked:after {content:"";display:block;width:12px;height:7px;border:solid white;border-width:0 0 2px 2px;transform:translate(3px,3px) rotate(-45deg)}
+.offer-close {margin:auto;width:44px;height:44px;color:#fffefa}
+.offer-close svg {width:34px}
+@media(max-height:480px){.login-offers {width:min(84vw,265px)}}
