@@ -1,3 +1,4 @@
+const newPasswordSchema = require('../../services/newPassword');
 const router=require('express').Router();
 const bcrypt=require('bcryptjs');
 const Joi=require('joi');
@@ -66,7 +67,7 @@ router.put('/',changeLimit,wrap(async(req,res)=>{
 router.put('/password',changeLimit,wrap(async(req,res)=>{
   const {current,password,changeCode}=validate(Joi.object({
     changeCode:Joi.string().max(4).required(),
-    current:Joi.string().max(256).required(),password:Joi.string().min(12).max(64).required(),
+    current:Joi.string().max(256).required(),password:newPasswordSchema.required(),
     confirm:Joi.string().valid(Joi.ref('password')).required().messages({'any.only':'Passwords must match.'})
   }),req.body);
   checkCode(changeCode);

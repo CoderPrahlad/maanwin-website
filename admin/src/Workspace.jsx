@@ -107,9 +107,9 @@ export function Profile({state,page,locked,logout}){
     </>:<form onSubmit={save}><fieldset className="write-controls" disabled={locked||busy}>
       {password?<>
         <label>Current password<input type="password" autoComplete="current-password" required name="current"/></label>
-        <label>New password<input type="password" autoComplete="new-password" required minLength="12" maxLength="64" name="password"/></label>
-        <label>Confirm password<input type="password" autoComplete="new-password" required name="confirm"/></label>
-        <p>Use 12–64 characters. Changing your password signs out every session.</p>
+        <label>New password<input type="password" autoComplete="new-password" required minLength="8" maxLength="12" name="password"/></label>
+        <label>Confirm password<input type="password" autoComplete="new-password" required minLength="8" maxLength="12" name="confirm"/></label>
+        <p>Use 8-12 characters. Changing your password signs out every session.</p>
       </>:<>
         {data.photo&&<img width="72" src={data.photo} alt="Profile"/>}
         <label>Profile photo<input type="file" accept="image/png,image/jpeg,image/webp" name="photo"/></label>

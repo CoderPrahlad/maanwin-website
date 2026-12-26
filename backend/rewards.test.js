@@ -1,7 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const pool = require('./config/db');
-const {debitStake,creditInvite,splitStake} = require('./services/rewards');
+const {debitStake,creditWelcome,creditInvite,splitStake} = require('./services/rewards');
 const vip = require('./services/vip');
 
 function fixture() {
@@ -29,17 +29,27 @@ function fixture() {
   return {db,wallets,entries};
 }
 
+test('direct registration credits the welcome bonus only once',async()=>{
+  const {db,wallets,entries}=fixture();
+  await creditWelcome(db,2);
+  await creditWelcome(db,2);
+  assert.equal(wallets[2].bonus_balance,10);
+  assert.equal(wallets[2].balance,0);
+  assert.equal(entries.length,1);
+});
+
 test('invite cash and restricted welcome credit stay separate',async()=>{
   const {db,wallets}=fixture();
+  await creditWelcome(db,1);
   await creditInvite(db,2,1);
   assert.equal(wallets[2].balance,15);
   assert.equal(wallets[1].balance,90);
-  assert.equal(wallets[1].bonus_balance,50);
+  assert.equal(wallets[1].bonus_balance,10);
   await debitStake(db,1,100,1,'test',false);
   assert.equal(wallets[1].balance,0);
-  assert.equal(wallets[1].bonus_balance,40);
+  assert.equal(wallets[1].bonus_balance,0);
   await assert.rejects(debitStake(db,1,1,2,'test',false),/Insufficient/);
-  assert.equal(wallets[1].bonus_balance,40);
+  assert.equal(wallets[1].bonus_balance,0);
 });
 test('stake split uses paise and respects the cap',()=>{
   for (const [amount,available,cash,bonus] of [[100,50,90,10],[100,3,97,3],[100,0,100,0],[1,50,.9,.1],[1,.03,.97,.03]]) {

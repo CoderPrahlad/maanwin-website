@@ -28,7 +28,7 @@ test('Member sign-up, branding and linked viewer',async t=>{
   };
   pool.query=query;
   pool.getConnection=async()=>({query,beginTransaction:()=>db.beginTransaction(),commit:()=>db.commit(),rollback:()=>db.rollback(),release(){}});
-  const password=crypto.randomUUID();
+  const password=crypto.randomUUID().slice(0,12);
   await query("INSERT INTO admin_roles(id,name,label) VALUES (1,'super_admin','Owner'),(2,'club_viewer','Read-only viewer')");
   await query("INSERT INTO admin_permissions(role_id,permission) VALUES(1,'*')");
   await query("INSERT INTO admins(name,email,password_hash,role_id) VALUES('Owner','owner@example.invalid',?,1)",[await bcrypt.hash(password,5)]);
@@ -215,7 +215,7 @@ test('Member sign-up, branding and linked viewer',async t=>{
     await call('/auth/refresh',null,{refreshToken},401);
     await call('/auth/me',member,null,401);
     await call('/auth/login',null,{phone:viewer.login,password},401);
-    const changed=crypto.randomUUID();
+    const changed=crypto.randomUUID().slice(0,12);
     await call(create+'/'+id,owner,{status:'active',password:changed},200,'PATCH');
     await call('/auth/login',null,{phone:viewer.login,password},401);
     const renewed=await call('/auth/login',null,{phone:viewer.login,password:changed});

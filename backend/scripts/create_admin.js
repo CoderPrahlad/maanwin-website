@@ -11,8 +11,8 @@ const pool = require('../config/db');
   try {
     const name = await ask('Name: ');
     const email = (await ask('Email: ')).toLowerCase();
-    const password = await ask('Password (kam se kam 10 characters): ');
-    if (!name || !email.includes('@') || password.length < 10) throw new Error('Details sahi nahi hain');
+    const password = await ask('Password (8-12 characters): ');
+    if (!name || !email.includes('@') || require('../services/newPassword').required().validate(password).error) throw new Error('Details sahi nahi hain');
     const [[role]] = await pool.query("SELECT id FROM admin_roles WHERE name = 'super_admin'");
     if (!role) throw new Error('Pehle npm run migrate chalayein');
     await pool.query(

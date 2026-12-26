@@ -1,3 +1,4 @@
+const newPasswordSchema = require('../../services/newPassword');
 ﻿const express=require('express');
 const bcrypt=require('bcryptjs');
 const Joi=require('joi');
@@ -57,11 +58,11 @@ module.exports=can=>{
   router.post('/members/:id/password',owner,wrap(async(req,res)=>{
     const uid=validate(id,req.params.id);
     const {error,value}=Joi.object({
-      newPassword:Joi.string().min(8).max(64).required(),
+      newPassword:newPasswordSchema.required(),
       confirmPassword:Joi.string().valid(Joi.ref('newPassword')).required()
     }).required().validate(req.body,{convert:false});
     if(error||!value.newPassword.trim()||bcrypt.truncates(value.newPassword)){
-      reject(400,'Enter matching passwords of 8–64 characters, up to 72 UTF-8 bytes.');
+      reject(400,'Enter matching passwords of 8-12 characters.');
     }
     const hash=await bcrypt.hash(value.newPassword,12);
     await transaction(async db=>{
@@ -71,7 +72,6 @@ module.exports=can=>{
       const [[link]]=await db.query('SELECT admin_id FROM club_viewers WHERE user_id=? FOR UPDATE',[uid]);
       if(link){
         // Shared logins use the viewer credential and session version, never the member placeholder.
-        if(value.newPassword.length<12)reject(400,'Linked viewer passwords require at least 12 characters.');
         const [[viewer]]=await db.query(
           `SELECT a.id FROM admins a JOIN admin_roles r ON r.id=a.role_id
            LEFT JOIN admin_profiles p ON p.admin_id=a.id
@@ -182,7 +182,7 @@ module.exports=can=>{
   }));
   router.put('/team',owner,wrap(async(req,res)=>{
     const data=validate(Joi.object({id:id.optional(),name:text(90),email:Joi.string().email().max(190).required(),
-      role_id:id,status:Joi.string().valid('active','disabled').required(),password:Joi.string().min(12).max(64)}),req.body);
+      role_id:id,status:Joi.string().valid('active','disabled').required(),password:newPasswordSchema}),req.body);
     const {password,id:adminId,...fields}=data;
     if(!adminId&&!password)reject(400,'A strong initial password is required.');
     if(adminId===req.admin.id)reject(403,'Cannot edit your own access.');

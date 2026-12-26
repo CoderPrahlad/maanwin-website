@@ -64,7 +64,7 @@ function ActivityList({view,show}) {
         {!data.demo && <aside className="activity-credit">
           Available bonus<strong>{format(data.available)}</strong>
           <small>Non-withdrawable. Covers up to 10% of each lottery bet.</small>
-          <small>Join with an invite code for &#8377;50. The inviter earns &#8377;15 in cash.</small>
+          <small>New members get a &#8377;10 welcome bonus with or without a code. Eligible inviters earn &#8377;15 in cash.</small>
         </aside>}
         <div><span>Today’s bonus<strong>{format(data.today)}</strong></span>
           <span>Total bonus<strong>{format(data.total)}</strong></span></div>

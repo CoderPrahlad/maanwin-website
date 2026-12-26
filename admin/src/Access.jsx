@@ -640,9 +640,9 @@ function ViewerEditor({ item, done, cancel }) {
             name="password"
             autoComplete="new-password"
             required={!editing}
-            minLength={12}
-            maxLength={64}
-            placeholder="At least 12 characters"
+            minLength={8}
+            maxLength={12}
+            placeholder="8-12 characters"
           />
         </label>
       </div>
@@ -1404,8 +1404,8 @@ export default function Access({
                         type="password"
                         autoComplete="new-password"
                         name="password"
-                        minLength={12}
-                        maxLength={64}
+                        minLength={8}
+                        maxLength={12}
                         required={!item.id}
                       />
                     </label>

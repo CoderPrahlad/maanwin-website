@@ -9,7 +9,7 @@ function PasswordField({id,placeholder,LockIcon}){
     <label htmlFor={id}><LockIcon/>{placeholder}</label>
     <div>
       <input className="auth-input" id={id} name={id} type={visible?'text':'password'}
-        autoComplete="new-password" required minLength={8} maxLength={64} placeholder={placeholder}/>
+        autoComplete="new-password" required minLength={8} maxLength={12} placeholder={placeholder}/>
       <button className="auth-eye" type="button" aria-label={visible?'Hide password':'Show password'}
         onClick={()=>setVisible(!visible)}><EyeIcon hidden={!visible}/></button>
     </div>
@@ -82,7 +82,7 @@ export default function ForgotPassword({initialPhone,close,PhoneIcon,LockIcon}){
             </button>
           </div>
         </div>
-        <PasswordField id="reset-new" placeholder="Enter 8–64 characters" LockIcon={LockIcon}/>
+        <PasswordField id="reset-new" placeholder="Enter 8-12 characters" LockIcon={LockIcon}/>
         <PasswordField id="reset-confirm" placeholder="Re-enter password" LockIcon={LockIcon}/>
         {notice&&<p role="status">{notice}</p>}
         {error&&<p role="alert">{error}</p>}

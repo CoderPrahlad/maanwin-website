@@ -14,7 +14,7 @@
 .lobby-header {
   position:sticky;top:0;z-index:34;justify-content:space-between;
   padding:0 4%;height:calc(13.3 * var(--u));min-height:49px;
-  background:linear-gradient(115deg,#293754a6,#11192999);
+  background:linear-gradient(115deg,#2937546a,#11192962);
   -webkit-backdrop-filter:blur(16px) saturate(145%);backdrop-filter:blur(16px) saturate(145%);
   border-bottom:1px solid #adcfff42;
   border-radius:0 0 16px 16px;box-shadow:inset 0 1px #ffffff12,0 5px 14px #0003;

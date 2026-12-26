@@ -42,7 +42,7 @@ test('Club API with temporary MySQL tables', async t=>{
   pool.getConnection=async()=>({query,beginTransaction:()=>db.beginTransaction(),commit:()=>db.commit(),rollback:()=>db.rollback(),release(){}});
   await query("INSERT INTO admin_roles(id,name,label) VALUES(1,'super_admin','Owner'),(2,'limited','Limited')");
   await query("INSERT INTO admin_permissions(role_id,permission) VALUES(1,'*'),(2,'users.view')");
-  const password=crypto.randomUUID();
+  const password=crypto.randomUUID().slice(0,12);
   const hash=await bcrypt.hash(password,5);
   await query("INSERT INTO admins(name,email,password_hash,role_id) VALUES('Owner','owner@example.invalid',?,1),('Reader','reader@example.invalid',?,2)",[hash,hash]);
   await query("INSERT INTO game_providers(id,code,name) VALUES(1,'internal','Club')");
@@ -334,7 +334,7 @@ test('Club API with temporary MySQL tables', async t=>{
     await call('/admin/operations/roles',admin,{role:1,grants:[]},403,'PUT');
     await call('/admin/operations/roles',admin,{role:2,grants:['reports.view']},200,'PUT');
     await call('/admin/operations/overview',reader);
-    const account={name:'Reviewer',role_id:2,email:'test@example.com',status:'active',password:crypto.randomUUID()};
+    const account={name:'Reviewer',role_id:2,email:'test@example.com',status:'active',password:crypto.randomUUID().slice(0,12)};
     await call('/admin/operations/team',admin,account,200,'PUT');
     const newSession=await call('/admin/login',null,{email:account.email,password:account.password});
     await call('/admin/operations/overview',newSession.token);
@@ -350,7 +350,7 @@ test('Club API with temporary MySQL tables', async t=>{
     const login=await call('/auth/login',null,{phone,password});
     const refreshToken=login.refreshToken;
     const fresh=(await call('/auth/refresh',null,{refreshToken})).accessToken;
-    await call('/auth/change-password',fresh,{oldPassword:password,newPassword:crypto.randomUUID()});
+    await call('/auth/change-password',fresh,{oldPassword:password,newPassword:crypto.randomUUID().slice(0,12)});
     await call('/auth/me',token,null,401);
     await call('/auth/logout',fresh,{refreshToken});
     await call('/auth/me',fresh,null,401);

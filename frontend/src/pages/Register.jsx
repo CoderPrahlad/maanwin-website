@@ -43,7 +43,7 @@ export default function Register() {
     setError('');
 
     if (!validPhone) return setError('Enter a valid 10-digit mobile number.');
-    if (password.length < 8) return setError('Password must be at least 8 characters.');
+    if (password.length < 8 || password.length > 12) return setError('Use 8-12 characters. Numbers only are allowed.');
     if (password !== confirmPassword) return setError('Passwords do not match.');
     if (!agreed) return setError('Please accept the Privacy Agreement.');
 
@@ -106,9 +106,9 @@ export default function Register() {
                   id="reg-password"
                   className="auth-input"
                   type={showPassword ? 'text' : 'password'}
-                  placeholder={lang.id==='en'?'Password: 8–64 characters':t('Set password')}
+                  placeholder={lang.id==='en'?'Password: 8-12 characters':t('Set password')}
                   autoComplete="new-password"
-                  minLength={8} maxLength={64}
+                  minLength={8} maxLength={12}
                   value={password}
                   onChange={e => setPassword(e.target.value)}
                   required
@@ -135,7 +135,7 @@ export default function Register() {
                   type={showConfirm ? 'text' : 'password'}
                   placeholder={lang.id==='en'?'Enter the password again':t('Confirm password')}
                   autoComplete="new-password"
-                  value={confirmPassword}
+                  minLength={8} maxLength={12} value={confirmPassword}
                   onChange={e => setConfirmPassword(e.target.value)}
                   required
                 />

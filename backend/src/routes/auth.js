@@ -1,3 +1,4 @@
+const newPasswordSchema = require('../../services/newPassword');
 ﻿
 const express = require('express');
 const crypto = require('crypto');
@@ -7,7 +8,7 @@ const Joi = require('joi');
 const rateLimit = require('express-rate-limit');
 const router = express.Router();
 const pool = require('../../config/db');
-const {creditInvite} = require('../../services/rewards');
+const {creditInvite, creditWelcome} = require('../../services/rewards');
 const { signAccess, signRefresh, verifyRefresh } = require('../utils/jwt');
 const { generateOtp, saveOtp, verifyOtp, sendOtp } = require('../utils/otp');
 const { requireAuth } = require('../middleware/auth');
@@ -111,7 +112,7 @@ const registrationLimiter = rateLimit({
 router.post('/register', registrationLimiter, puzzle.check('register'), safe(async (req, res) => {
   const schema = Joi.object({
     phone: phoneSchema,
-    password: Joi.string().min(8).max(64).required(),
+    password: newPasswordSchema.required(),
     referral_code: Joi.string().trim()
       .alphanum()
       .max(20)
@@ -171,6 +172,10 @@ router.post('/register', registrationLimiter, puzzle.check('register'), safe(asy
       hash,
       inviter: referredById
     });
+
+    if (process.env.REAL_MONEY_ENABLED === 'true') {
+      await creditWelcome(conn, userId);
+    }
 
     if (eligible) {
       await creditInvite(conn, referredById, userId);
@@ -510,7 +515,7 @@ router.post('/reset-password', safe(async (req, res) => {
   const schema = Joi.object({
     phone: Joi.string().pattern(/^[6-9]\d{9}$/).required(),
     otp: Joi.string().length(6).required(),
-    password: Joi.string().min(6).max(64).required()
+    password: newPasswordSchema.required()
   });
 
   const { error, value } = schema.validate(req.body);
@@ -565,7 +570,7 @@ router.post('/change-password', requireAuth, safe(async (req, res) => {
 
   const schema = Joi.object({
     oldPassword: Joi.string().required(),
-    newPassword: Joi.string().min(6).max(64).required()
+    newPassword: newPasswordSchema.required()
   });
 
   const { error, value } = schema.validate(req.body);

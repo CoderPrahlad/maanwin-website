@@ -183,7 +183,7 @@ function MemberPassword({user,onClose}){
   const [status,setStatus]=useState('');
   const [error,setError]=useState('');
   const busy=status==='saving',done=status==='saved';
-  const min=user.viewer_id?12:8;
+  const min=8;
   useEffect(()=>{
     const el=dialog.current;
     el.showModal();
@@ -194,8 +194,8 @@ function MemberPassword({user,onClose}){
     if(busy||done)return;
     const form=event.currentTarget;
     const {newPassword,confirmPassword}=Object.fromEntries(new FormData(form));
-    if(!newPassword.trim()||newPassword.length<min||newPassword.length>64||new TextEncoder().encode(newPassword).length>72)
-      return setError('Use '+min+'–64 characters, up to 72 UTF-8 bytes.');
+    if(!newPassword.trim()||newPassword.length<min||newPassword.length>12)
+      return setError('Use '+min+'-12 characters.');
     if(newPassword!==confirmPassword)return setError('Passwords do not match.');
     setError('');
     setVisible(false);
@@ -226,12 +226,12 @@ function MemberPassword({user,onClose}){
     </div>:<form onSubmit={submit} aria-busy={busy} style={{display:'grid',gap:15,marginTop:16}}>
       <div style={{fontSize:13,color:'#bdcbee',lineHeight:1.5}}>
         {user.viewer_id?'This changes the shared viewer login and signs out both panels.':'This signs the member out on all devices.'}
-        <br/>Use {min}–64 characters, up to 72 UTF-8 bytes.
+        <br/>Use {min}-12 characters.
       </div>
       {['newPassword','confirmPassword'].map(name=><label key={name} style={{display:'grid',gap:7}}>
         {name==='newPassword'?'New password':'Confirm password'}
         <input name={name} type={visible?'text':'password'} autoComplete="new-password" spellCheck={false}
-          autoCapitalize="none" minLength={min} maxLength={64} required disabled={busy} autoFocus={name==='newPassword'}
+          autoCapitalize="none" minLength={min} maxLength={12} required disabled={busy} autoFocus={name==='newPassword'}
           style={{width:'100%',padding:12,background:'#0b132c'}}/>
       </label>)}
       <label style={{display:'flex',alignItems:'center',gap:8,cursor:'pointer'}}>

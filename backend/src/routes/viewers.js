@@ -1,3 +1,4 @@
+const newPasswordSchema = require('../../services/newPassword');
 const Joi = require('joi');
 const bcrypt = require('bcryptjs');
 const {createMember} = require('../../services/members');
@@ -5,7 +6,7 @@ const {postToLedger} = require('../../services/ledger');
 const {wrap, reject, transaction, validate} = require('../../services/club');
 
 const role = 'club_viewer';
-const password = Joi.string().min(12).max(64);
+const password = newPasswordSchema;
 const viewerId = Joi.string().trim().lowercase().pattern(/^[a-z][a-z0-9_-]{3,14}$/)
   .messages({'string.pattern.base':'Use 4–15 characters, starting with a letter.'});
 

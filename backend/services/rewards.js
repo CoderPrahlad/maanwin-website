@@ -23,16 +23,20 @@ async function debitStake(db, userId, stake, id, note, viewer) {
     idempotencyKey:'lottery:bet:' + id});
 }
 
+async function creditWelcome(db, member) {
+  return postToLedger(db, {
+    userId:member, bucket:'bonus', direction:'credit', type:'bonus', amount:10,
+    idempotencyKey:'signup:welcome:' + member, note:'Welcome bonus'
+  });
+}
+
 async function creditInvite(db, inviter, member) {
   await db.query(
     "INSERT INTO referrals(referrer_id,referred_id,status,reward_amount,rewarded_at) VALUES(?,?,'rewarded',15,UTC_TIMESTAMP())",
     [inviter, member]
   );
-  const credit = {bucket:'bonus', direction:'credit', type:'referral'};
-  await postToLedger(db, {...credit, userId:member, amount:50,
-    idempotencyKey:'invite:welcome:' + member, note:'Invite welcome bonus'});
-  await postToLedger(db, {...credit, bucket:'main', userId:inviter, amount:15,
+  await postToLedger(db, {direction:'credit', type:'referral', bucket:'main', userId:inviter, amount:15,
     idempotencyKey:'invite:reward:' + member, note:'Invite reward (cash)'});
 }
 
-module.exports = {splitStake, debitStake, creditInvite};
+module.exports = {splitStake, debitStake, creditWelcome, creditInvite};

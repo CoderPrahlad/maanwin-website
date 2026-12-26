@@ -221,8 +221,8 @@ function AccountForm({ view, user, done }) {
             <input
               name="password"
               type="password"
-              minLength={6}
-              maxLength={64}
+              minLength={8}
+              maxLength={12}
               required
             />
           </label>
@@ -231,7 +231,7 @@ function AccountForm({ view, user, done }) {
             Confirm new password
             <input
               name="confirm"
-              type="password"
+              type="password" minLength={8} maxLength={12}
               required
             />
           </label>
