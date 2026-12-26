@@ -1,0 +1,105 @@
+﻿<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Aviator · Maanwin</title>
+<link rel="icon" type="image/svg+xml" sizes="any" href="/flight/propeller.svg">
+<link rel="stylesheet" href="/flight/game.css">
+<link rel="modulepreload" href="/flight/game.mjs">
+<script type="module" src="/flight/launch.mjs"></script>
+</head>
+<body class="launching">
+<div id="launch" role="status">
+  <img src="/flight/logo.svg" alt="Aviator">
+  <div class="launch-track"><i></i></div>
+  <span>Loading game…</span>
+  <a href="/" hidden>Back to lobby</a>
+</div>
+<header>
+<a href="/" aria-label="Back to lobby" id="back">‹</a><img src="/flight/logo.svg" alt="Aviator">
+<div class="wallet"><b id="balance">0.00</b> <small>INR</small></div>
+<button id="sound" aria-label="Enable game sound" aria-pressed="false">
+<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10 4 5 9H2v6h3l5 5Z" fill="currentColor"/><path class="waves" d="M14 8q4 4 0 8M18 4q8 8 0 16"/><path class="muted" d="m15 9 6 6m0-6-6 6"/></svg>
+</button>
+<button id="help" popovertarget="flight-menu" aria-label="Game menu">☰</button>
+</header>
+<main>
+<section class="play">
+<div class="strip"><div id="history"></div><button id="more" aria-label="Round history">•••</button></div>
+<div class="sky">
+<div class="glow"></div>
+<svg class="plot" viewBox="0 0 1000 400" preserveAspectRatio="none" aria-hidden="true">
+<path id="area" fill="#ff0819" opacity=".25"/>
+<path id="line" stroke="#ff101a" fill="none" stroke-width="5" vector-effect="non-scaling-stroke"/>
+</svg>
+<svg id="plane" viewBox="0 0 150 64" aria-hidden="true">
+<g id="planeArt"><g fill="#ec073e">
+<path d="M5 38 21 35 35 45 50 40 39 32 40 29 72 35 95 30 Q98 26 108 25 L130 25 Q140 27 135 40 L125 45 35 53 15 49Z"/>
+<path d="M90 37 51 13 34 13 57 40ZM19 42 7 24 17 24 33 39ZM25 45 0 44 9 48 31 49ZM108 44 74 61 56 61 79 43Z"/>
+<path d="M85 31 Q105 7 121 26L114 27Q104 17 92 31Z"/>
+<path class="flight-propeller" d="M138 30Q128 -3 138 5L141 29Q151 64 142 57Z"/><circle cx="140" cy="33" r="5"/>
+</g><path stroke="#23191d" stroke-width="3" d="m109 29 10 10m0-11-9 12M35 46l62-8"/></g>
+</svg>
+<div class="readout">
+<div class="intro"><div class="marks"><span class="club-mark"><svg viewBox="0 0 194 69" role="img" aria-label="UFC">
+<g fill="currentColor" transform="translate(23 0) skewX(-18)">
+<path d="M0 0H23V50Q23 55 29 55H34Q40 55 40 50V0H63V51Q63 69 44 69H17Q0 69 0 52Z"/>
+<path d="M71 0H122V15H71ZM71 25H117V40H94V69H71Z"/>
+<path d="M171 0V15H152Q146 15 146 21V48Q146 54 152 54H171V69H141Q123 69 123 52V17Q123 0 141 0Z"/>
+</g></svg></span><div><svg viewBox="0 0 150 64"><use href="#planeArt"/></svg><img src="/flight/logo.svg" alt="Aviator"></div></div>
+<b>OFFICIAL PARTNERS</b></div>
+<strong id="caption"></strong><div id="mult"></div><div id="timer"><i></i></div>
+<div class="launch"><strong>Maan Win</strong><span hidden>Next round in <strong id="seconds">5</strong>s</span></div></div>
+<div id="notice" role="status"></div><small class="round"></small><div class="flight-count"><div class="faces"></div><span></span></div>
+</div>
+<div id="controls"></div>
+</section>
+<aside>
+<nav><button data-tab="all" class="on">All Bets</button><button data-tab="previous">Previous</button><button data-tab="top">Top</button></nav>
+<section id="previous" hidden>Round Result<strong></strong></section>
+<section id="top" hidden>
+<nav data-filter="sort"><button class="on" data-value="x">X</button><button data-value="win">Win</button><button data-value="rounds">Rounds</button></nav>
+<nav data-filter="period"><button class="on" data-value="day">Day</button><button data-value="month">Month</button><button data-value="year">Year</button></nav>
+</section>
+<div class="summary">
+  <div><div class="faces"></div><span id="count">0/0</span>Bets</div>
+  <div><b id="wins"></b>Total win INR</div>
+  <progress id="cash-progress" aria-label="Bets cashed out" value="0" max="1"></progress>
+</div>
+<div class="row labels"><span>Player</span><span>Bet INR</span><span>X</span><span>Win INR</span></div>
+<div id="bets"></div>
+<footer>
+  <div id="flight-credit">
+    <button type="button" data-page="fair"><svg width="15" height="16" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 1 21 5v7c0 5-5 9-9 11C8 21 3 17 3 12V5Z"/><path d="M12 7v1m0 3v6" stroke="#1c1d1e" stroke-width="2.5"/></svg>Game Fairness</button>
+    <span><b>Maan Win</b></span>
+  </div>
+  <span id="history-credit" hidden></span>
+</footer>
+</aside>
+</main>
+<template id="pad">
+<section class="pad">
+<nav><button class="on">Bet</button><button>Auto</button></nav>
+<div class="panel"><div>
+<div class="stake"><button aria-label="Decrease stake">−</button><input aria-label="Stake" type="number" min="1" max="10000" value="10" step="1"><button aria-label="Increase stake">+</button></div>
+<div class="quick"><button>100</button><button>200</button><button>500</button><button>1000</button></div>
+</div><button class="action"></button></div>
+<div class="auto" hidden><label><input type="checkbox" class="repeat"> Auto bet</label><label>Cash out at <input class="target" type="number" min="1.01" max="100" step=".01" value="2.00">×</label></div>
+</section>
+</template>
+<section id="flight-menu" popover="auto" aria-label="Game menu">
+  <div class="flight-profile"><img id="my-avatar" alt=""><strong id="player-id"></strong><button data-page="avatar">Change Avatar</button></div>
+  <div id="preferences"></div>
+  <div id="menu-links"></div>
+</section>
+<dialog><button class="close" aria-label="Close">×</button>
+<section id="menu-detail" hidden></section>
+<section id="guide"><h2>How to play</h2>
+<p>Place bets using the available balance in your INR wallet. Players are simulated.</p>
+<p>Place a bet before takeoff. Cash out before the plane flies away to collect your stake multiplied by the displayed number. Bets and cancellations close at takeoff. Cash out is timed when the server processes your request.</p>
+<p>Auto bet is unavailable. The simulated counter changes each round and is separate from your personal bet history.</p>
+<button id="reset">Refresh wallet balance</button></section>
+<section id="rounds"><h2>Round history</h2><div></div></section>
+</dialog>
+</body></html>

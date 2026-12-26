@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <g fill="#ed063e" transform="translate(16 16)">
+    <path id="blade" d="M-2-4C-5-9-4-15 0-15S5-9 2-4Z"/>
+    <use href="#blade" transform="rotate(120)"/>
+    <use href="#blade" transform="rotate(240)"/>
+    <circle r="2.65"/>
+  </g>
+</svg>

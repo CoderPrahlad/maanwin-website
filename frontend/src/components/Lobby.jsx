@@ -37,7 +37,8 @@ function buildCatalogue(categories){
     const match=card.provider==='TB_Chess'&&['wingo','aviator'].includes(name)?null:
       id?byId.get(id):existing.find(g=>normalize(g.title)===name||normalize(g.id)===name);
     if(match)used.add(match.id);
-    return {id:'catalogue-'+card.cover,category:names[section]||'Game',...match,...card,lottery:!!lottery&&!card.provider};
+    const localFlight=name==='spribeaviator'||(name==='aviator'&&card.provider!=='TB_Chess');
+    return {id:'catalogue-'+card.cover,category:names[section]||'Game',...match,...card,...(localFlight?{id:'aviator',title:'Aviator',provider:'Maan Win'}:{}),lottery:!!lottery&&!card.provider};
   }
   const groups=Object.fromEntries(Object.entries(catalogue).map(([key,list])=>[key,list.map(c=>mapCard(c,key))]));
   const shelves=Object.entries(names).map(([id,title])=>({id,title,games:groups[id]}));

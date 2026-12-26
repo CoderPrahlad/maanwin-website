@@ -86,6 +86,7 @@ app.use('/api/club', require('./src/routes/club'));
 app.use('/api/notifications', require('./src/routes/notifications'));
 app.use('/api/auth', require('./src/routes/auth'));
 app.use('/api/games', require('./src/routes/games'));
+app.use('/api/aviator', require('./src/routes/aviator'));
 
 // User Feedback API
 app.use('/api/feedback', require('./src/routes/feedback'));

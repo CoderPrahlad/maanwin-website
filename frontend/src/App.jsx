@@ -296,12 +296,19 @@ function WebsiteAutoLogin({ children }) {
   return children;
 }
 
+function AviatorLaunch(){
+  useEffect(()=>{window.location.replace('/aviator.html');},[]);
+  return <LogoSpinner />;
+}
+
 export default function App() {
   return (
     <WebsiteAutoLogin>
       <Suspense fallback={<LogoSpinner />}>
 
         <Routes>
+          <Route path="/games/aviator/play/session/launch" element={<AviatorLaunch />} />
+          <Route path="/game/aviator" element={<AviatorLaunch />} />
           {/* Main layout */}
           <Route element={<AppLayout />}>
             <Route path="/" element={<Home />} />
