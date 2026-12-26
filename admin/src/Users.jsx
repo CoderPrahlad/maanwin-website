@@ -248,6 +248,14 @@ function MemberPassword({user,onClose}){
   </dialog>;
 }
 
+function adjustmentKey(){
+  if(crypto.randomUUID)return crypto.randomUUID();
+  const bytes=crypto.getRandomValues(new Uint8Array(16));
+  bytes[6]=(bytes[6]&15)|64;
+  bytes[8]=(bytes[8]&63)|128;
+  return Array.from(bytes,(n,i)=>([4,6,8,10].includes(i)?'-':'')+n.toString(16).padStart(2,'0')).join('');
+}
+
 function Members({owner,readOnly,can,records,report,focus}){
   const [page,setPage]=useState(1),[q,search]=useState(''),[status,filter]=useState(['active','blocked','pending','approved','rejected'].includes(focus)?focus:records&&!report?'pending':'all');
   const [selected,open]=useState(null),[notice,say]=useState(''),[busy,wait]=useState(false);
@@ -265,16 +273,19 @@ function Members({owner,readOnly,can,records,report,focus}){
     }
     const label=[user.public_id,user.nickname].filter(Boolean).join(' - ');
     const unit=user.viewer_id?'practice coins':'bonus credits';
-    const amount=Number(prompt('Enter '+unit+' to '+action+' for '+label));
+    const input=prompt('Enter '+unit+' to '+action+' for '+label);
+    if(input===null)return;
+    const amount=Number(input);
     if(!Number.isSafeInteger(amount)||amount<1||amount>1000000)return say('Enter 1 to 1,000,000 whole '+unit+'.');
     const reason=prompt('Reason for '+action+' - '+label)?.trim();
-    if(!reason)return;
+    if(reason===undefined)return;
+    if(!reason||reason.length>150)return say('Enter a reason of 1 to 150 characters.');
     await act('/operations/members/'+user.id+'/coins','POST',
-      {amount,action,reason,key:crypto.randomUUID()},action+' '+amount+' '+unit+' for '+label+'?');
+      {amount,action,reason,key:adjustmentKey()},action+' '+amount+' '+unit+' for '+label+'?',result=>label+' · '+unit+' balance: '+result.bonusBalance);
   }
-  async function act(path,method,body,question){
+  async function act(path,method,body,question,receipt){
     if(busy || (question && !window.confirm(question)))return;
-    try{wait(true);say('');const result=await api(path,{method,body:JSON.stringify(body)});state.reload();if(method==='DELETE')open(null);say(records?result.message:'Saved.');}
+    try{wait(true);say('');const result=await api(path,{method,body:JSON.stringify(body)});state.reload();if(method==='DELETE')open(null);else if(selected)detail.reload();say(receipt?receipt(result):records?result.message:'Saved.');}
     catch(e){say(e.message);}finally{wait(false);}
   }
   return <section className="surface">
@@ -306,7 +317,7 @@ function Members({owner,readOnly,can,records,report,focus}){
 
     <Load state={state}/>
     {rows&&<><div className="dash-table"><table><thead><tr><th>Member</th>{records ? <th>Amount</th> : <><th>Mobile</th><th>Viewer ID</th></>}<th>Status</th><th>{records?'Reference':'Registered'}</th><th>Actions</th></tr></thead>
-      <tbody>{rows.map(u=><tr key={u.id}><td><span className="mw-initial">{(u.nickname||u.public_id||'M').toString().slice(0,1)}</span>{u.public_id}<small>{u.nickname}</small>{!records&&<small>Wallet Balance &middot; {u.wallet_balance == null ? 'Unavailable' : money(u.wallet_balance)}</small>}</td>{records ? <td>{money(u.amount)}</td> : <>
+      <tbody>{rows.map(u=><tr key={u.id}><td><span className="mw-initial">{(u.nickname||u.public_id||'M').toString().slice(0,1)}</span>{u.public_id}<small>{u.nickname}</small>{!records&&<small>Wallet Balance &middot; {u.wallet_balance == null ? 'Unavailable' : money(u.wallet_balance)}</small>}{!records&&<small>{u.viewer_id?'Practice coins':'Bonus balance'} · {u.bonus_balance==null?'Unavailable':Number(u.bonus_balance).toLocaleString('en-IN')}</small>}</td>{records ? <td>{money(u.amount)}</td> : <>
           <td>{u.viewer_id ? <>&mdash;</> : u.mobile}</td>
           <td>{u.viewer_id ? <strong style={{color:'var(--primary)',whiteSpace:'nowrap'}}>{u.mobile}</strong> : <>&mdash;</>}</td>
         </>}<td><StatusBadge value={u.status}/></td>

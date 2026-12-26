@@ -217,7 +217,7 @@ export default function UserProfile({
             {balanceText}
           </div>
           <div style={styles.balanceFoot}>
-            Member wallet overview
+            {user.viewer_id?'Practice coins':'Bonus balance'} · {user.bonus_balance==null?'Unavailable':Number(user.bonus_balance).toLocaleString('en-IN')}
           </div>
         </div>
       </div>

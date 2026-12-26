@@ -487,6 +487,7 @@ router.get(
          u.block_reason,
          u.created_at,
          w.balance AS wallet_balance,
+         w.bonus_balance,
          v.admin_id AS viewer_id
        FROM users u
        LEFT JOIN wallets w ON w.user_id=u.id

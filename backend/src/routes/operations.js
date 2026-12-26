@@ -45,7 +45,7 @@ module.exports=can=>{
   }));
   router.get('/members/:id',can('users.view'),wrap(async(req,res)=>{
     const uid=validate(id,req.params.id);
-    const [profile]=await query('SELECT public_id,nickname,status,mobile,created_at,last_login_at FROM users WHERE id=?',[uid]);
+    const [profile]=await query('SELECT u.public_id,u.nickname,u.status,u.mobile,u.created_at,u.last_login_at,w.balance AS wallet_balance,w.bonus_balance,v.admin_id AS viewer_id FROM users u LEFT JOIN wallets w ON w.user_id=u.id LEFT JOIN club_viewers v ON v.user_id=u.id WHERE u.id=?',[uid]);
     if(!profile)reject(404,'Member not found.');
     const logins=await query('SELECT created_at,success FROM login_history WHERE user_id=? ORDER BY id DESC LIMIT 40',[uid]);
     const practice=await query('SELECT g.title,s.started_at FROM game_sessions s JOIN games g ON g.id=s.game_id WHERE s.user_id=? ORDER BY s.id DESC LIMIT 50',[uid]);
@@ -141,13 +141,13 @@ module.exports=can=>{
           amount,note:reason,adminId:req.admin.id,idempotencyKey:'demo:'+req.admin.id+':'+uid+':'+key
         });
       }catch(err){
-        if(err.message==='Insufficient balance')reject(409,'Insufficient demo coins.');
+        if(err.message==='Insufficient balance')reject(409,'Insufficient bonus or practice balance.');
         throw err;
       }
       if(!entry.duplicate)await audit(db,req,'demo.'+action,uid,{reason,amount,txn:entry.txnId});
       return entry;
     });
-    res.json({demoBalance:result.balanceAfter});
+    res.json({bonusBalance:Number(result.balanceAfter),demoBalance:result.balanceAfter,duplicate:result.duplicate});
   }));
   router.delete('/members/:id/account',owner,wrap(async(req,res)=>{
     const uid=validate(id,req.params.id);

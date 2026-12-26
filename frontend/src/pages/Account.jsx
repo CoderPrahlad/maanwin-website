@@ -1228,7 +1228,7 @@ export default function Account() {
 
         {me && (
           <>
-            <ProfileHome me={me} open={open} unread={unread} message={message}
+            <ProfileHome me={me} bonus={wallet.data?.bonus_balance} open={open} unread={unread} message={message}
               balance={Number.isFinite(mainBalance)&&!wallet.error
                 ? formatMoney(mainBalance,'en-IN',wallet.data.demo?'Demo ':'\u20b9') : '—'}
               error={wallet.error} refresh={refreshBalance} refreshing={refreshing}

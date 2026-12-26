@@ -145,8 +145,16 @@ test('Member sign-up, branding and linked viewer',async t=>{
     const body={action:'add',amount:35,reason:'Test',key:crypto.randomUUID()};
     await call(path+'/coins',admin,body,403);
     await call(path+'/account',admin,{reason:'Test'},403,'DELETE');
-    await call(path+'/coins',owner,body);
-    await call(path+'/coins',owner,body);
+    const receipt=await call(path+'/coins',owner,body);
+    assert.equal(receipt.bonusBalance,Number(user.bonus_balance)+35);
+    const retry=await call(path+'/coins',owner,body);
+    assert.equal(retry.duplicate,true);
+    assert.equal(retry.bonusBalance,receipt.bonusBalance);
+    const profile=(await call(path,owner)).profile;
+    assert.equal(Number(profile.bonus_balance),receipt.bonusBalance);
+    assert.equal(Number(profile.wallet_balance),Number(user.balance));
+    const list=await call('/admin/users?search='+user.public_id,owner);
+    assert.equal(Number(list.users.find(u=>u.id===user.id).bonus_balance),receipt.bonusBalance);
     const sub={...body,action:'subtract',key:crypto.randomUUID(),amount:12};
     await call(path+'/coins',owner,sub);
     await call(path+'/coins',owner,{...sub,key:crypto.randomUUID(),amount:1000000},409);

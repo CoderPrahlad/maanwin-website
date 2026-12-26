@@ -916,7 +916,7 @@ export default function Wallet() {
           <h1>Deposit</h1>
           <PaymentTools history={()=>navigate(historyPath)} label="Deposit history"/>
         </header>
-        <BalanceCards balance={balance} demo={isDemo} refresh={load} busy={loading||wallet.refreshing}/>
+        <BalanceCards balance={balance} bonus={wallet.data?.bonus_balance} demo={isDemo} refresh={load} busy={loading||wallet.refreshing}/>
         {!arpay&&!usdt&&<>
         <section className="wallet-block pay-inr">
           <h2 className="amount-title">Deposit amount: Min: ₹100 Max: ₹50,000</h2>
