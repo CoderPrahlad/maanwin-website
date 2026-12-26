@@ -5,7 +5,7 @@ import '../pages/Lobby.css';
 const items = [
   ['/', 'Home'],
   ['/promo', 'Promo'],
-  ['/activity', 'Rewards'],
+  ['/shareTab', 'Share'],
   ['/promotion', 'Earn'],
   ['/account', 'Profile']
 ];

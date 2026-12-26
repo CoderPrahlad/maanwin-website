@@ -22,4 +22,18 @@ async function productionReady(db) {
   return Boolean(provider);
 }
 
-module.exports = { providerPolicy, productionReady };
+// Only manual requests can use this path. Gateway settlements still require signed proof.
+async function manualPaymentsReady(db) {
+  if (process.env.NODE_ENV !== 'production' || process.env.MANUAL_PAYMENTS_ENABLED !== 'true') {
+    return productionReady(db);
+  }
+  if (process.env.REAL_MONEY_ENABLED !== 'true') return false;
+  // Never fall back to manual mode when a configured provider fails.
+  if (process.env.APPROVED_LIVE_PAYMENT_PROVIDER?.trim()) return productionReady(db);
+  const [[row]] = await db.query(
+    'SELECT is_enabled FROM manual_payment_settings WHERE id=1'
+  );
+  return Number(row?.is_enabled) === 1;
+}
+
+module.exports = { providerPolicy, productionReady, manualPaymentsReady };

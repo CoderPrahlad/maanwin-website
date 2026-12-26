@@ -305,3 +305,9 @@ Existing backend/scheduler पहले बंद करें। VPS पर pri
 -   [ ] Database backups और persistent storage requirements reviewed
 
 Official references: https://render.com/docs/web-services ; https://render.com/docs/configure-environment-variables ; https://render.com/docs/blueprint-spec ; https://render.com/docs/custom-domains
+
+### Manual payment requests on Render
+
+For an operator using manual receipt review without a gateway, set MANUAL_PAYMENTS_ENABLED=true explicitly in Render Environment with NODE_ENV=production and REAL_MONEY_ENABLED=true. Configure the receiving UPI ID in Admin Payment Settings and enable payments. Redeploy after changing environment variables. Leave manual mode off for gateway deployments. A configured APPROVED_LIVE_PAYMENT_PROVIDER always takes precedence, even if unavailable.
+
+Verify the actual receipt in the receiving account before approving any UTR. Complete withdrawals only after confirming the transfer and recording its reference. Manual mode provides no automatic bank verification. ARPay remains a preview.

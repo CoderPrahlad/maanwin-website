@@ -3,7 +3,7 @@ const express = require('express');
 const Joi = require('joi');
 const { transaction, reject, validate, wrap } = require('../../services/club');
 const { postToLedger } = require('../../services/ledger');
-const { providerPolicy, productionReady } = require('../../services/paymentPolicy');
+const { providerPolicy, productionReady, manualPaymentsReady } = require('../../services/paymentPolicy');
 
 const transition = {
   pending: { accept: 'completed', approve: 'approved', reject: 'rejected' },
@@ -178,7 +178,7 @@ async function depositReview(db, req) {
       confirmation.confirmation_type = 'provider';
     } else {
       // The authorized reviewer is confirming a manual receipt. Do not create a gateway event.
-      if (!await productionReady(db)) reject(409, 'Production payments are unavailable.');
+      if (!await manualPaymentsReady(db)) reject(409, 'Production payments are unavailable.');
       entry = await credit(db, req, row, 'deposit', 'deposit:manual:' + row.id);
       confirmation.confirmation_type = 'manual_admin_confirmed';
       confirmation.confirmed_by = req.admin.id;
@@ -286,6 +286,7 @@ async function withdrawalReview(db, req) {
         );
       }
 
+      if (!await manualPaymentsReady(db)) reject(409, 'Production payments are unavailable.');
       if (row.method === 'usdt' && !/^[a-f0-9]{64}$/i.test(reference || ''))
         reject(400, 'Enter the TRC20 payout transaction ID after completing the transfer.');
       const normalizedReference = reference || null;

@@ -18,7 +18,7 @@
 @media(prefers-reduced-motion:no-preference){.track {animation:race 4s ease-in-out infinite alternate}}
 @keyframes race {from{padding-left:76%}to{padding-right:76%}}
 .draw-open {min-height:60vh;padding:14px;font-size:15px}
-.draw-open i {display:block;background:linear-gradient(120deg,#1d2563,#333e88);height:70px;border-radius:14px;margin-top:14px}
+.draw-open i {display:block;background:linear-gradient(120deg,#192230,#293545);height:70px;border-radius:14px;margin-top:14px}
 .draw-open i:nth-child(2){height:96px}
 .draw-open i:last-child{height:205px;opacity:.65}
 .draw-retry {display:flex;justify-content:space-between;align-items:center;background:#37284d;font-size:13px;gap:10px;padding:10px;color:#ffe3e3}

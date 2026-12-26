@@ -4,7 +4,7 @@ const pool = require('../../config/db');
 const { requireAuth } = require('../middleware/auth');
 const { transaction } = require('../../services/club');
 
-const { productionReady } = require('../../services/paymentPolicy');
+const { manualPaymentsReady } = require('../../services/paymentPolicy');
 const router = express.Router();
 
 const safe = fn => (req, res, next) =>
@@ -42,7 +42,7 @@ const paymentSchema = Joi.object({
 
 router.get('/settings', safe(async (req, res) => {
   if(req.user.viewer) return res.json({enabled:false,demo:true,message:'Demo coins only. Payments are unavailable.'});
-  if (!await productionReady(pool)) return res.json({ enabled: false, message: 'Payment verification is unavailable.' });
+  if (!await manualPaymentsReady(pool)) return res.json({ enabled: false, message: 'Payment verification is unavailable.' });
   const [[settings]] = await pool.query(
     `SELECT
        upi_id,
@@ -90,7 +90,7 @@ router.get('/settings', safe(async (req, res) => {
 
 // Submit payment reference as 'pending' — admin approval credits wallet
 router.post('/requests', safe(async (req, res) => {
-  if (!await productionReady(pool)) return res.status(503).json({error: 'Payments are unavailable.'});
+  if (!await manualPaymentsReady(pool)) return res.status(503).json({error: 'Payments are unavailable.'});
   const { error, value } = paymentSchema.validate(
     req.body,
     {

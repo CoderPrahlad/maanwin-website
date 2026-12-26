@@ -1248,16 +1248,8 @@ export default function Account() {
                   aria-labelledby="khelv-logout-title"
                   onClick={e => e.stopPropagation()}
                 >
-                  <div className="khelv-logout-icon">
-                    ⏻
-                  </div>
-
-                  <h2 id="khelv-logout-title">
-                    {t('Log out')}
-                  </h2>
-
-                  <p>{t('Do you want to log out?')}</p>
-
+                  <h2 id="khelv-logout-title">{t('Warning')}</h2>
+                  <p>{t('Are you sure you want to logout')}</p>
                   <button
                     className="khelv-logout-confirm"
                     type="button"
@@ -1266,7 +1258,7 @@ export default function Account() {
                   >
                     {loggingOut
                       ? 'Logging out...'
-                      : t('Confirm')}
+                      : t('Logout')}
                   </button>
 
                   <button

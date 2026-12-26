@@ -7,7 +7,7 @@ const env = parse(fs.readFileSync(path.join(root,'backend/.env')));
 const template = parse(fs.readFileSync(path.join(root,'render.env.example')));
 const values = {...env, NODE_ENV:'production', DB_PORT:env.DB_PORT || '3306'};
 const keys = Object.keys(template);
-for (const name of ['GAME_GATEWAY_URL','GAME_LAUNCH_ORIGINS','APPROVED_LIVE_PAYMENT_PROVIDER']) {
+for (const name of ['GAME_GATEWAY_URL','GAME_LAUNCH_ORIGINS','APPROVED_LIVE_PAYMENT_PROVIDER','MANUAL_PAYMENTS_ENABLED']) {
   if (env[name]) keys.push(name);
 }
 const lines = keys.map(key => {

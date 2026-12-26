@@ -120,14 +120,14 @@
 .lobby-nav,.lobby-download {position:fixed;left:50%;transform:translateX(-50%);z-index:40}
 .lobby-nav {
   bottom:0;width:min(100%,400px);display:grid;grid-template-columns:repeat(5,1fr);
-  background:linear-gradient(#202937,#111722);border-top:1px solid #4c596c;border-radius:14px 14px 0 0;
+  background:url('/images/lobby/nav-bg.svg') center top/100% calc(100% - env(safe-area-inset-bottom)) no-repeat;
   padding-bottom:env(safe-area-inset-bottom);
 }
 .lobby-nav a {flex-direction:column;justify-content:center;gap:2px;min-height:58px;color:#a0a7b3;font-size:calc(3 * var(--u));font-weight:500}
 .lobby-nav a[aria-current] {color:#ff8b13}
 .lobby-nav svg {width:calc(5.4 * var(--u))}
 .lobby-nav {--u:min(1vw,4px);font-family:LobbyPoppins,system-ui,sans-serif}
-.lobby-nav a:nth-child(3):before {content:'';position:absolute;width:23%;border-bottom:1px solid #dc8733;background:radial-gradient(ellipse at bottom,#7a2803,#120a04 62%,transparent 70%);top:0;height:73%;border-radius:0 0 50% 50%}
+.lobby-nav:after{content:"";position:absolute;bottom:0;width:100%;height:env(safe-area-inset-bottom);background:#10151e}
 .lobby-download {
   bottom:calc(92px + env(safe-area-inset-bottom));width:min(68%,272px);border-radius:100px;
   color:white;background:var(--orange);padding:4px 12px;gap:6px;box-shadow:0 4px 12px #0004;
@@ -166,7 +166,7 @@
 .promo-banner span {position:absolute;right:2%;top:5%;padding:1.5%;background:#20262dcc;border:1px solid #ffffff80;border-radius:7px;min-width:32%;font-size:calc(3.3 * var(--u))}
 .promo-banner progress {display:block;width:100%;height:7px;margin-bottom:5%;accent-color:#ffa123}
 .promo-open {display:block;text-align:center;margin-top:16px;border-radius:30px;padding:10px;background:linear-gradient(#ffb22b,#ff7615)}
-.nav-treasure {position:relative;width:calc(13.4 * var(--u));aspect-ratio:1;top:-17px;filter:drop-shadow(0 0 8px #ff790783);perspective:150px}
+.nav-treasure {position:relative;width:calc(14 * var(--u));aspect-ratio:1;top:-17px;filter:drop-shadow(0 0 8px #ff790783);perspective:150px}
 .nav-treasure i {position:absolute;inset:0;background:url('/images/lobby/chest.webp') center/contain no-repeat;clip-path:inset(40% 0 0)}
 .nav-treasure i:first-child {clip-path:inset(0 0 59%);transform-origin:50% 40%;animation:chest-lid 3.4s infinite}
 .nav-treasure:before {content:'';position:absolute;inset:22% 6% 54%;border-radius:50%;background:radial-gradient(#fffbd6,#ffc142 56%,#ae5600);box-shadow:0 0 16px 4px #ffac19;animation:chest-light 3.4s infinite}

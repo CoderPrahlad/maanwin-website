@@ -4,7 +4,7 @@
 }
 
 .catalogue-loading .club-banner,.catalogue-cards span {
-  background:linear-gradient(125deg,#192753,#263761);
+  background:linear-gradient(125deg,#192230,#293545);
   border-color:transparent;
   box-shadow:none;
 }
@@ -351,6 +351,6 @@
 .game-notice .notice-cover img {display:block;margin:0;height:100%;width:100%;object-fit:cover}
 .game-notice p {margin-top:8px}
 
-.game-opening {position:fixed;inset:0;z-index:100020;display:grid;place-content:center;text-align:center;background:#08092380;color:white}
+.game-opening {position:fixed;inset:0;z-index:100020;display:grid;place-content:center;text-align:center;background:#070a10ba;color:white}
 .game-opening > button {position:fixed;top:70%;left:50%;transform:translateX(-50%);z-index:100011}
-.game-opening button {padding:10px 24px;border-radius:24px;background:#284cb4;margin:8px}
+.game-opening button {padding:10px 24px;border-radius:24px;background:linear-gradient(#ffac2d,#ff7511);margin:8px}

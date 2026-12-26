@@ -1,3 +1,4 @@
+import Share from './pages/Share';
 ﻿
 import {
   lazy,
@@ -304,6 +305,7 @@ export default function App() {
           {/* Main layout */}
           <Route element={<AppLayout />}>
             <Route path="/" element={<Home />} />
+            <Route path="/shareTab" element={<Share />} />
             <Route path="/games/:group" element={<Home />} />
             <Route path="/promo" element={<ProtectedRoute><Promo /></ProtectedRoute>} />
 

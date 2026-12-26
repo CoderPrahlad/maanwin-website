@@ -1,4 +1,4 @@
-const { productionReady } = require('../../services/paymentPolicy');
+const { manualPaymentsReady } = require('../../services/paymentPolicy');
 const pool = require('../../config/db');
 const { games } = require('../../services/draws');
 
@@ -82,7 +82,7 @@ async function withdrawals(req, res) {
        CASE WHEN method='usdt' THEN (SELECT payment_reference FROM manual_withdrawal_confirmations m WHERE m.withdrawal_request_id=w.id AND m.user_id=w.user_id) END AS txid
        FROM withdrawal_requests w`, 'w.id'
   );
-  const withdrawalsEnabled = !req.user.viewer && await productionReady(pool);
+  const withdrawalsEnabled = !req.user.viewer && await manualPaymentsReady(pool);
   res.json({ ...meta, withdrawals: rows, withdrawalsEnabled });
 }
 

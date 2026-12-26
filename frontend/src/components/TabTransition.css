@@ -7,7 +7,7 @@
   display:grid;
   place-items:center;
   pointer-events:none;
-  background:#04061e66;
+  background:#080b1066;
 }
 .club-tab-logo {
   display:grid;
@@ -29,7 +29,7 @@
   animation:club-tab-spin .82s linear infinite;
 }
 .club-tab-logo::before {
-  background:conic-gradient(from 90deg,transparent 0 25%,#086ec7 27%,#3d4c91 58%,#e24e67 84%,#ff7741);
+  background:conic-gradient(from 90deg,transparent 0 25%,#824215 27%,#ff7711 58%,#ffac29 84%,#ffcf68);
   mask:radial-gradient(closest-side,transparent calc(100% - 4px),#000 calc(100% - 3px));
   -webkit-mask:radial-gradient(closest-side,transparent calc(100% - 4px),#000 calc(100% - 3px));
 }

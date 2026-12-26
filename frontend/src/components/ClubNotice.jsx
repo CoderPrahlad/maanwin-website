@@ -60,7 +60,7 @@ function GameNotice({game,onClose}) {
     return ()=>controller.abort();
   },[game.id,token,viewer,preview]);
   if(!preview && (status==='loading'||status==='unavailable'))return <div role="status"
-    style={{position:'fixed',bottom:100,left:'50%',transform:'translateX(-50%)',background:'#202450',color:'white',padding:'12px 18px',borderRadius:14,zIndex:9999,width:'max-content',maxWidth:'90vw'}}>
+    className="game-feedback">
     {status==='loading'?'Opening game…':'Game unavailable. Please try again later.'}
     <button style={{marginLeft:12}} aria-label="Close" onClick={onClose}>×</button>
   </div>;

@@ -53,3 +53,11 @@
 .ac-page .ac-fullview .ac-fullview-body>p{padding:5%;border-radius:12px;background:#131a2a;color:#b6c8dc}
 .ac-page .khelv-logout-modal{background:#131a2a;color:white}
 @media(max-height:480px){#root .ac-page .ac-fullview-header{position:static}}
+.profile-exit{border:1px solid #ff3535;border-radius:99px;color:#ff4242;background:transparent}
+.ac-page .khelv-logout-overlay{background:#0008;backdrop-filter:none;padding:0}
+.ac-page .khelv-logout-modal{width:91%;max-width:364px;border:0;border-radius:12px;padding:0 0 40px;box-shadow:none;display:grid;grid-template-columns:36% 36%;justify-content:center;column-gap:3%}
+.ac-page .khelv-logout-modal h2,.ac-page .khelv-logout-modal p{grid-column:1/-1;margin:0}
+.ac-page .khelv-logout-modal h2{margin:0 -16.67%;line-height:58px;font-size:21px;border-bottom:1px solid #273247;color:white}
+.ac-page .khelv-logout-modal p{padding:20px 0;color:#9faabd;font-size:clamp(13px,4vw,17px)}
+.ac-page .khelv-logout-modal button{margin:0;padding:0;border:0;background:#ff9730;color:white;font-weight:500}
+.ac-page .khelv-logout-modal .khelv-logout-cancel{background:linear-gradient(#ffb128,#ff8017 85%,#c25809)}

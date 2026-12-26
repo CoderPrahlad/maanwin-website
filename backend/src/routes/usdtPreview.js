@@ -1,6 +1,6 @@
 const pool = require('../../config/db');
 const {wrap,reject,transaction} = require('../../services/club');
-const {productionReady} = require('../../services/paymentPolicy');
+const {manualPaymentsReady} = require('../../services/paymentPolicy');
 const {createHash} = require('node:crypto');
 const sharp = require('sharp');
 const QR = require('qrcode');
@@ -24,7 +24,7 @@ async function read(db=pool) {
 }
 
 async function receivingAddress(req) {
-  if (req.user.viewer || !await productionReady(pool)) reject(403,'Payments unavailable.');
+  if (req.user.viewer || !await manualPaymentsReady(pool)) reject(403,'Payments unavailable.');
   const [[settings]] = await pool.query('SELECT is_enabled FROM manual_payment_settings WHERE id=1');
   const address = await read();
   if (!settings?.is_enabled || !validAddress(address)) reject(503,'TRC20 deposits are currently unavailable.');
