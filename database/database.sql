@@ -501,6 +501,8 @@ INSERT IGNORE INTO admin_roles (name, label) VALUES
   ('support_manager','Support Manager'),
   ('game_manager','Game Manager');
 
+INSERT IGNORE INTO admin_roles (name,label) VALUES ('agent','Agent');
+
 INSERT IGNORE INTO admin_permissions (role_id, permission)
 SELECT r.id, p.perm FROM admin_roles r
 JOIN (

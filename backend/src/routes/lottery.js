@@ -204,6 +204,7 @@ for (const router of [player, admin]) {
 // Admin permissions
 admin.use(safe(async (req, res, next) => {
   if (req.admin.readOnly && req.method === 'GET') return next();
+  if (req.permissions?.includes('*')) return next();
   const [[permission]] = await pool.query(
     `SELECT 1
      FROM admin_permissions p

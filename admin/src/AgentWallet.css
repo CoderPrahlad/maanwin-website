@@ -1,0 +1,21 @@
+﻿.agent-wallet {width:min(100%,760px);margin:auto;padding:clamp(12px,3vw,26px);display:grid;gap:16px;background:#0b1120;color:#f5f7ff;font:14px/1.55 system-ui,sans-serif;border-radius:18px}
+.agent-wallet header,.agent-wallet .aw-row,.agent-wallet .aw-link {display:flex;align-items:center;justify-content:space-between;gap:10px;overflow-wrap:anywhere}
+.agent-wallet header {position:static;background:none;height:auto;padding:0}
+.agent-wallet h1,.agent-wallet h2 {margin:0;font-size:21px;color:inherit}
+.agent-wallet h2 {font-size:17px}
+.agent-wallet small,.agent-wallet p,.agent-wallet span {display:block;color:#a6b8ce;margin:0}
+.agent-wallet section,.agent-wallet [role=alert] {display:grid;padding:18px;gap:14px;border:1px solid #2c3a51;background:#141e31;border-radius:16px}
+.agent-wallet .aw-balance {background:linear-gradient(105deg,#1c3461,#123e45);grid-template-columns:1fr auto;gap:0;align-items:center}
+.agent-wallet .aw-balance strong {font-size:clamp(22px,5vw,36px);overflow-wrap:anywhere}
+.agent-wallet .aw-balance button {grid-area:1/2/3/3}
+.agent-wallet form {display:flex;gap:12px;align-items:end;flex-wrap:wrap}
+.agent-wallet label {display:grid;gap:6px;flex:1 1 160px;min-width:0}
+.agent-wallet :is(input,select,button) {border-radius:9px;background:#0b1323;border:1px solid #40506a;min-height:44px;padding:10px;color:white;min-width:0;font:inherit}
+.agent-wallet :is(input,select) {width:100%}
+.agent-wallet button {background:#253854;cursor:pointer;flex:none}
+.agent-wallet button:disabled {opacity:.55;cursor:default}
+.agent-wallet .aw-primary {background:#60e5be;color:#071b22;font-weight:700}
+.agent-wallet .aw-row {border-top:1px solid #2b3a50;padding-top:12px}
+.agent-wallet .aw-row>div:last-child {text-align:right}
+.agent-wallet b,.agent-wallet [role=status] {color:#65e5be}
+.agent-wallet [role=alert] {color:#ffaca7}

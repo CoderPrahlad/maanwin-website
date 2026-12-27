@@ -1,4 +1,5 @@
-﻿
+const {isFullAdmin}=require('../../services/adminAccess');
+
 const express = require('express');
 const bcrypt = require('bcryptjs');
 const crypto = require('node:crypto');
@@ -75,6 +76,17 @@ const requireAdminAuth = safe(async (req, res, next) => {
   }
   req.sid = admin.sid;
 
+  // An agent can only use the dedicated wallet endpoints and their own session.
+  // Ignore stale grants if this role previously had module permissions.
+  if (admin.role === 'agent') {
+    if (!['/me','/logout','/agent/wallet','/agent/transfer','/agent/players'].includes(req.route?.path))
+      return res.status(403).json({error:'Agent access is limited to wallet transfers.'});
+    req.agentVersion=admin.session_version;
+    req.permissions = [];
+    req.admin = {...publicAdmin(admin),permissions:[]};
+    return next();
+  }
+
   // Viewers can read permitted admin data only.
   // Exception: logout and their own website auto-login.
   if (admin.role === 'club_viewer') {
@@ -104,7 +116,7 @@ const requireAdminAuth = safe(async (req, res, next) => {
     return next();
   }
 
-  req.permissions = access.map(row => row.permission).filter(Boolean);
+  req.permissions = isFullAdmin(admin) ? ['*'] : access.map(row => row.permission).filter(Boolean);
 
   req.admin = {
     ...publicAdmin(admin),
@@ -386,6 +398,8 @@ router.use(
   require('./testRounds')
 );
 
+require('./agentWallet')(router,requireAdminAuth);
+
 // CURRENT ADMIN
 router.get('/me', requireAdminAuth, (req, res) => {
   res.json(req.admin);
@@ -423,11 +437,11 @@ router.use(
 // CUSTOMER SUPPORT
 // New: Connect Support.jsx to the admin API.
 // All support data requires a valid admin session.
-// users.view permission is required for support records.
+// Support staff do not need access to the member directory.
 router.use(
   '/support',
   requireAdminAuth,
-  can('users.view'),
+  (req,res,next)=>req.permissions.includes('support.manage')?next():can('users.view')(req,res,next),
   require('./supportRoutes')
 );
 

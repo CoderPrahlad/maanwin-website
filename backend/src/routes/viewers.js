@@ -1,3 +1,4 @@
+const {isSuperAdmin,superAdminOnly}=require('../../services/adminAccess');
 const newPasswordSchema = require('../../services/newPassword');
 const Joi = require('joi');
 const bcrypt = require('bcryptjs');
@@ -10,10 +11,10 @@ const password = newPasswordSchema;
 const viewerId = Joi.string().trim().lowercase().pattern(/^[a-z][a-z0-9_-]{3,14}$/)
   .messages({'string.pattern.base':'Use 4–15 characters, starting with a letter.'});
 
-// Only the owner can provision or disable a linked login. The password is held
+// Only the owner can provision or delete a linked login. The password is held
 // in admins alone. The member identifier cannot match a phone or reset request.
 module.exports = function viewers(router, owner) {
-  router.post('/viewers', owner, wrap(async (req,res) => {
+  router.post('/viewers', superAdminOnly, wrap(async (req,res) => {
     const data = validate(Joi.object({
       name:Joi.string().trim().max(50).required(),
       login:viewerId.required(),
@@ -45,7 +46,7 @@ module.exports = function viewers(router, owner) {
   }));
 
   // Retain the linked member and ledger. A tombstone prevents reactivation.
-  router.delete('/viewers/:id',owner,wrap(async(req,res)=>{
+  router.delete('/viewers/:id',superAdminOnly,wrap(async(req,res)=>{
     const id=validate(Joi.number().integer().positive(),req.params.id);
     await transaction(async db=>{
       const [[row]]=await db.query(`SELECT v.user_id FROM club_viewers v JOIN admins a ON a.id=v.admin_id
@@ -67,6 +68,7 @@ module.exports = function viewers(router, owner) {
     const data = validate(Joi.object({
       name:Joi.string().trim().min(2).max(50),status:Joi.string().valid('active','disabled').required(),password
     }),req.body);
+    if(data.password && !isSuperAdmin(req.admin))reject(403,'Only Super Admin can reset passwords.');
     const hash = data.password ? await bcrypt.hash(data.password,12) : null;
     await transaction(async db => {
       const [[viewer]] = await db.query(

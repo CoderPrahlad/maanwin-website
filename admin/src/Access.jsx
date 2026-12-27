@@ -1,3 +1,4 @@
+import AgentWallet from './AgentWallet';
 ﻿
 import { useMemo, useState } from 'react';
 import { api } from './api';
@@ -517,7 +518,7 @@ const style = `
 }
 `;
 
-function ViewerEditor({ item, done, cancel }) {
+function ViewerEditor({ item, done, cancel, superAdmin }) {
   const [busy, setBusy] = useState(false);
   const [error, say] = useState('');
   const editing = !!item.id;
@@ -631,7 +632,7 @@ function ViewerEditor({ item, done, cancel }) {
           </>
         )}
 
-        <label>
+        {superAdmin && <label>
           {editing
             ? 'New password (optional)'
             : 'Password'}
@@ -644,7 +645,7 @@ function ViewerEditor({ item, done, cancel }) {
             maxLength={12}
             placeholder="8-12 characters"
           />
-        </label>
+        </label>}
       </div>
 
       {!editing && (
@@ -687,6 +688,7 @@ function ViewerEditor({ item, done, cancel }) {
 }
 
 export default function Access({
+  superAdmin,
   page,
   readOnly,
   createViewer
@@ -695,7 +697,7 @@ export default function Access({
   const data = state.data;
 
   const [item, edit] = useState(
-    createViewer && !readOnly
+    superAdmin && createViewer && !readOnly
       ? { viewer: true }
       : null
   );
@@ -703,6 +705,7 @@ export default function Access({
   const [busy, setBusy] = useState(false);
   const [search, setSearch] = useState('');
 
+  const [funding,setFunding] = useState(null);
   const isRole = page === 'Roles & permissions';
 
   const roles = useMemo(
@@ -712,6 +715,8 @@ export default function Access({
     [data]
   );
 
+  const agentRole = roles.find(r => r.name === 'agent');
+  const adminRole = roles.find(r => r.name === 'admin');
   const viewerRole = data?.roles?.find(
     r => r.name === 'club_viewer'
   );
@@ -732,6 +737,7 @@ export default function Access({
         r.label,
         r.name,
         r.email,
+        data.roles.find(role => role.id === r.role_id)?.label,
         r.status
       ].filter(Boolean).join(' ').toLowerCase();
 
@@ -759,7 +765,7 @@ export default function Access({
       .map(g => g.permission);
 
   const protectedRole = r =>
-    ['super_admin', 'club_viewer'].includes(r.name);
+    ['super_admin', 'admin', 'agent', 'club_viewer'].includes(r.name);
 
   function openEdit(value) {
     say('');
@@ -769,7 +775,7 @@ export default function Access({
   async function submit(e) {
     e.preventDefault();
 
-    if (readOnly || busy) return;
+    if (readOnly || busy || (!superAdmin && !item.id)) return;
     if (!window.confirm('Apply these access changes?')) {
       return;
     }
@@ -783,7 +789,8 @@ export default function Access({
         }
       : {
           id: item.id,
-          ...Object.fromEntries(form)
+          ...Object.fromEntries(form),
+          ...(!superAdmin && {role_id:item.role_id})
         };
 
     if (!body.password) delete body.password;
@@ -809,22 +816,22 @@ export default function Access({
     }
   }
 
-  async function deleteViewer(r) {
-    if (busy || readOnly) return;
+  async function deleteAccount(r, viewer) {
+    if (busy || readOnly || (viewer && !superAdmin)) return;
 
-    if (!window.confirm(
-      'Delete viewer ' + r.email +
-      ' permanently? Both panels will sign out. Member records will be retained.'
-    )) return;
+    const message = viewer
+      ? 'Delete viewer ' + r.email + '? Both panels will sign out. Member records will be retained.'
+      : 'Delete ' + r.email + '? All admin sessions will end. Audit records will be retained.';
+    if (!window.confirm(message)) return;
 
     try {
       setBusy(true);
 
-      await api('/operations/viewers/' + r.id, {
+      await api('/operations/' + (viewer ? 'viewers/' : 'team/') + r.id, {
         method: 'DELETE'
       });
 
-      say('Viewer deleted.');
+      say(viewer ? 'Viewer deleted.' : 'Staff account deleted.');
       state.reload();
     } catch (err) {
       say(err.message);
@@ -838,6 +845,7 @@ export default function Access({
     : 'Administrators';
 
   const isViewer = item?.viewer;
+  if(superAdmin && funding && !isRole)return <AgentWallet agent={funding} onClose={()=>setFunding(null)}/>;
 
   return (
     <section className="access-modern">
@@ -854,11 +862,11 @@ export default function Access({
           <p className="am-subtitle">
             {isRole
               ? 'Manage roles, access levels and module permissions.'
-              : 'Manage your administrative team and viewer accounts.'}
+              : 'Manage administrators, agents and viewer accounts.'}
           </p>
         </div>
 
-        {!isRole && !item && (
+        {superAdmin && !isRole && !item && (
           <div className="am-actions" style={{ margin: 0 }}>
             <button
               type="button"
@@ -873,20 +881,18 @@ export default function Access({
               type="button"
               className="am-btn"
               disabled={readOnly}
-              onClick={() => openEdit({})}
+              onClick={() => openEdit({ role_id: adminRole?.id })}
             >
               ＋ Add administrator
             </button>
 
-            {readOnly && (
-              <button
-                type="button"
-                className="am-btn"
-                onClick={() => openEdit({})}
-              >
-                View form
+            {agentRole && !readOnly && (
+              <button type="button" className="am-btn" onClick={() => openEdit({role_id: agentRole.id})}>
+                + Add agent
               </button>
             )}
+
+
           </div>
         )}
       </div>
@@ -1000,7 +1006,7 @@ export default function Access({
                 const viewer = !isRole &&
                   r.role_id === viewerRole?.id;
 
-                const adminEditable = !isRole &&
+                const adminEditable = !isRole && r.id !== data.currentId &&
                   roles.some(x => x.id === r.role_id);
 
                 const canView = isRole
@@ -1052,6 +1058,10 @@ export default function Access({
                       {isRole
                         ? r.name === 'super_admin'
                           ? 'Full system access with protected administrator privileges.'
+                          : r.name === 'admin'
+                          ? 'Manage existing accounts and modules. Only Super Admin can create IDs, delete members or reset passwords.'
+                          : r.name === 'agent'
+                          ? 'Invite players, create player IDs and transfer allocated INR to linked players.'
                           : r.name === 'club_viewer'
                             ? 'Read-only admin access and demo player account.'
                             : 'Custom permissions for assigned administrative responsibilities.'
@@ -1065,9 +1075,9 @@ export default function Access({
                       <div className="am-permissions">
                         {protectedItem ? (
                           <span className="am-chip">
-                            {r.name === 'super_admin'
+                            {['super_admin','admin'].includes(r.name)
                               ? 'Full system access'
-                              : 'Read-only access'}
+                              : r.name === 'agent' ? 'Players and transfers' : 'Read-only access'}
                           </span>
                         ) : (
                           <>
@@ -1120,7 +1130,7 @@ export default function Access({
                           <strong>
                             {viewer
                               ? 'Viewer ID'
-                              : 'Admin account'}
+                              : r.role_id === agentRole?.id ? 'Agent account' : 'Admin account'}
                           </strong>
                         )}
                       </span>
@@ -1168,19 +1178,22 @@ export default function Access({
                               Manage Access
                             </button>
 
-                            <button
+                            {superAdmin && <button
                               type="button"
                               className="am-btn am-danger"
                               disabled={busy}
-                              onClick={() => deleteViewer(r)}
+                              onClick={() => deleteAccount(r, true)}
                             >
                               Delete
-                            </button>
+                            </button>}
                           </>
                         )}
 
                         {!readOnly && !isRole &&
                           adminEditable && (
+                          <>
+                          {superAdmin && r.role_id===agentRole?.id && r.status==='active' &&
+                            <button type="button" className="am-btn am-primary" onClick={()=>setFunding(r)}>Agent wallet</button>}
                           <button
                             type="button"
                             className="am-btn am-primary"
@@ -1188,6 +1201,11 @@ export default function Access({
                           >
                             ✎ Edit
                           </button>
+                          <button type="button" className="am-btn am-danger"
+                            disabled={busy} onClick={() => deleteAccount(r, false)}>
+                            Delete
+                          </button>
+                          </>
                         )}
 
                         {!isRole && !viewer &&
@@ -1222,12 +1240,12 @@ export default function Access({
                     : 'Create Viewer ID'
                   : item.label ||
                     item.name ||
-                    'New Administrator'}
+                    (item.role_id === agentRole?.id ? 'New Agent' : 'New Administrator')}
               </h2>
               <p>
                 {isRole
                   ? 'Select the permissions available to this role.'
-                  : 'Manage account information and assigned access.'}
+                  : superAdmin ? 'Only Super Admin can create IDs and reset passwords. Agents can add players and send allocated INR.' : 'You can edit the name and status. Login ID and role are managed by Super Admin.'}
               </p>
             </div>
 
@@ -1243,7 +1261,7 @@ export default function Access({
           {isViewer ? (
             <div className="am-legacy-form">
               <fieldset disabled={readOnly}>
-                <ViewerEditor
+                <ViewerEditor superAdmin={superAdmin}
                   item={item}
                   cancel={() => edit(null)}
                   done={msg => {
@@ -1353,7 +1371,7 @@ export default function Access({
                       Email
                       <input
                         type="email"
-                        name="email"
+                        name="email" readOnly={!superAdmin}
                         required
                         defaultValue={item.email || ''}
                       />
@@ -1362,7 +1380,7 @@ export default function Access({
                     <label>
                       Role
                       <select
-                        name="role_id"
+                        name="role_id" disabled={!superAdmin}
                         defaultValue={item.role_id || ''}
                         required
                       >
@@ -1397,7 +1415,7 @@ export default function Access({
                       </select>
                     </label>
 
-                    <label>
+                    {superAdmin && <label>
                       New Password
                       {item.id ? ' (optional)' : ''}
                       <input
@@ -1408,7 +1426,7 @@ export default function Access({
                         maxLength={12}
                         required={!item.id}
                       />
-                    </label>
+                    </label>}
                   </div>
                 )}
 

@@ -1,5 +1,6 @@
+const {isFullAdmin,isSuperAdmin,superAdminOnly}=require('../../services/adminAccess');
 const newPasswordSchema = require('../../services/newPassword');
-﻿const express=require('express');
+const express=require('express');
 const bcrypt=require('bcryptjs');
 const Joi=require('joi');
 const pool=require('../../config/db');
@@ -11,7 +12,7 @@ const query=async(sql,args)=>(await pool.query(sql,args))[0];
 const audit=(db,req,action,target,data={})=>db.query(
   "INSERT INTO audit_logs(actor_type,actor_id,action,entity_id,new_value) VALUES('admin',?,?,?,?)",
   [req.admin.id,action,target,JSON.stringify(data)]);
-const owner=(req,res,next)=>req.admin.role==='super_admin'?next():res.status(403).json({error:'Owner only'});
+const owner=(req,res,next)=>isFullAdmin(req.admin)?next():res.status(403).json({error:'Administrator access required'});
 module.exports=can=>{
   const router=express.Router();
   router.get('/overview',can('reports.view'),wrap(async(req,res)=>{
@@ -55,7 +56,7 @@ module.exports=can=>{
       await query('SELECT id,amount,status,created_at FROM manual_payment_requests WHERE user_id=? ORDER BY id DESC LIMIT 100',[uid]):undefined;
     res.json({profile,logins,practice,predictions,tickets,records});
   }));
-  router.post('/members/:id/password',owner,wrap(async(req,res)=>{
+  router.post('/members/:id/password',superAdminOnly,wrap(async(req,res)=>{
     const uid=validate(id,req.params.id);
     const {error,value}=Joi.object({
       newPassword:newPasswordSchema.required(),
@@ -86,7 +87,7 @@ module.exports=can=>{
       await audit(db,req,'user.password_changed',uid,link?{viewerId:link.admin_id}:{});
       await db.query(
         'INSERT INTO notifications(user_id,title,body) VALUES(?,?,?)',
-        [uid,'Password changed','A Super Admin changed your password and signed you out of all sessions. If you did not request this, contact support immediately.']);
+        [uid,'Password changed','An administrator changed your password and signed you out of all sessions. If you did not request this, contact support immediately.']);
     });
     res.set('Cache-Control','no-store').json({success:true});
   }));
@@ -149,7 +150,7 @@ module.exports=can=>{
     });
     res.json({bonusBalance:Number(result.balanceAfter),demoBalance:result.balanceAfter,duplicate:result.duplicate});
   }));
-  router.delete('/members/:id/account',owner,wrap(async(req,res)=>{
+  router.delete('/members/:id/account',superAdminOnly,wrap(async(req,res)=>{
     const uid=validate(id,req.params.id);
     const {reason}=validate(Joi.object({reason:text(150)}),req.body);
     await transaction(async db=>{
@@ -165,14 +166,19 @@ module.exports=can=>{
   require('./viewers')(router,owner);
   router.get('/team',(req,res,next)=>req.admin.readOnly?next():owner(req,res,next),wrap(async(req,res)=>{
     const admins=await query('SELECT a.id,a.name,a.email,a.role_id,a.status,a.created_at,a.last_login_at FROM admins a LEFT JOIN admin_profiles p ON a.id=p.admin_id WHERE p.deleted_at IS NULL ORDER BY a.id');
-    const roles=await query('SELECT id,name,label FROM admin_roles ORDER BY id');
+    let roles=await query('SELECT id,name,label FROM admin_roles ORDER BY id');
+    // Add the fixed agent role on existing installations.
+    if(!req.admin.readOnly && !roles.some(r=>r.name==='agent')){
+      await query("INSERT IGNORE INTO admin_roles(name,label) VALUES('agent','Agent')");
+      roles=await query('SELECT id,name,label FROM admin_roles ORDER BY id');
+    }
     const grants=await query('SELECT role_id,permission FROM admin_permissions');
-    res.json({admins,roles,permissions,grants});
+    res.json({admins,roles,permissions,grants,currentId:req.admin.id});
   }));
   router.put('/roles',owner,wrap(async(req,res)=>{
     const {role,grants}=validate(Joi.object({role:id,grants:Joi.array().items(Joi.string().valid(...permissions)).unique().required()}),req.body);
     await transaction(async db=>{
-      const [[r]]=await db.query("SELECT id FROM admin_roles WHERE id=? AND name NOT IN ('super_admin','club_viewer') FOR UPDATE",[role]);
+      const [[r]]=await db.query("SELECT id FROM admin_roles WHERE id=? AND name NOT IN ('super_admin','admin','agent','club_viewer') FOR UPDATE",[role]);
       if(!r)reject(403,'This role has fixed permissions.');
       await db.query("DELETE FROM admin_permissions WHERE role_id=? AND permission IN (?)",[role,permissions]);
       if(grants.length)await db.query('INSERT INTO admin_permissions(role_id,permission) VALUES ?',[grants.map(g=>[role,g])]);
@@ -180,7 +186,41 @@ module.exports=can=>{
     });
     res.json({saved:true});
   }));
+  async function lockStaff(db,target,actor){
+    if(Number(target)===Number(actor))reject(403,'Cannot change your own access.');
+    const [[row]]=await db.query(
+      "SELECT a.id,a.role_id,a.email,r.name AS role FROM admins a JOIN admin_roles r ON a.role_id=r.id LEFT JOIN admin_profiles p ON p.admin_id=a.id WHERE a.id=? AND r.name NOT IN ('super_admin','club_viewer') AND p.deleted_at IS NULL FOR UPDATE",
+      [target]);
+    if(!row)reject(403,'This account is protected or unavailable.');
+    return row;
+  }
+  async function checkAgentBalance(db,current){
+    if(current.role!=='agent')return;
+    let wallet;
+    try{
+      [[wallet]]=await db.query('SELECT balance FROM agent_wallets WHERE agent_id=? FOR UPDATE',[current.id]);
+    }catch(error){
+      // Wallet storage is initialized on first use.
+      if(error.code!=='ER_NO_SUCH_TABLE')throw error;
+    }
+    if(Number(wallet?.balance)>0)reject(409,'This agent has funds. Disable access instead of removing the role or account.');
+  }
+  router.delete('/team/:id',owner,wrap(async(req,res)=>{
+    const target=validate(id,req.params.id);
+    await transaction(async db=>{
+      const current=await lockStaff(db,target,req.admin.id);
+      await checkAgentBalance(db,current);
+      await db.query("UPDATE admins SET status='disabled',session_version=session_version+1 WHERE id=?",[target]);
+      await db.query("INSERT INTO admin_profiles(admin_id,deleted_at) VALUES(?,UTC_TIMESTAMP()) ON DUPLICATE KEY UPDATE deleted_at=UTC_TIMESTAMP()",[target]);
+      await db.query('DELETE FROM admin_sessions WHERE admin_id=?',[target]);
+      await audit(db,req,'admin.delete',target);
+    });
+    res.json({deleted:true});
+  }));
   router.put('/team',owner,wrap(async(req,res)=>{
+    const privileged=isSuperAdmin(req.admin);
+    if(!privileged && (!req.body?.id || req.body.password!==undefined))
+      reject(403,'Only Super Admin can create accounts or reset passwords.');
     const data=validate(Joi.object({id:id.optional(),name:text(90),email:Joi.string().email().max(190).required(),
       role_id:id,status:Joi.string().valid('active','disabled').required(),password:newPasswordSchema}),req.body);
     const {password,id:adminId,...fields}=data;
@@ -191,8 +231,10 @@ module.exports=can=>{
       const [[role]]=await db.query("SELECT id FROM admin_roles WHERE id=? AND name NOT IN ('super_admin','club_viewer')",[fields.role_id]);
       if(!role)reject(403,'Choose an editable staff role.');
       if(adminId){
-        const [[old]]=await db.query("SELECT a.id FROM admins a JOIN admin_roles r ON a.role_id=r.id WHERE a.id=? AND r.name NOT IN ('super_admin','club_viewer') FOR UPDATE",[adminId]);
-        if(!old)reject(403,'This account is protected.');
+        const current=await lockStaff(db,adminId,req.admin.id);
+        if(!privileged && (Number(current.role_id)!==fields.role_id || current.email!==fields.email))
+          reject(403,'Only Super Admin can change a login ID or role.');
+        if(Number(current.role_id)!==fields.role_id)await checkAgentBalance(db,current);
         await db.query('UPDATE admins SET ?,session_version=session_version+1 WHERE id=?',[fields,adminId]);
       }
       const target=adminId||(await db.query('INSERT INTO admins SET ?',fields))[0].insertId;

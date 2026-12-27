@@ -1,3 +1,4 @@
+const {isFullAdmin}=require('../../services/adminAccess');
 const newPasswordSchema = require('../../services/newPassword');
 const router=require('express').Router();
 const bcrypt=require('bcryptjs');
@@ -13,7 +14,7 @@ router.get('/',wrap(async(req,res)=>{
     AND s.expires_at>UTC_TIMESTAMP() ORDER BY s.started_at DESC`,[req.admin.id]);
   res.json({...profile,sessions:sessions.map(s=>({...s,current:s.id===req.sid}))});
 }));
-router.use((req,res,next)=>req.admin.role==='super_admin'?next():res.sendStatus(403));
+router.use((req,res,next)=>isFullAdmin(req.admin)?next():res.sendStatus(403));
 const audit=(db,id,event)=>db.query("INSERT INTO audit_logs(actor_type,actor_id,action) VALUES('admin',?,?)",[id,event]);
 router.delete('/sessions/:id',wrap(async(req,res)=>{
   const sid=validate(Joi.string().uuid(),req.params.id);

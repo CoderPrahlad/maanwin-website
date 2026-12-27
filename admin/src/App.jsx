@@ -1,3 +1,4 @@
+import AgentWallet from './AgentWallet';
 ﻿import { useEffect, useState, useRef } from 'react';
 import { api } from './api.js';
 import Users from './Users.jsx';
@@ -75,7 +76,7 @@ export default function App() {
       if (data.token) sessionStorage.setItem('khelv-admin', data.token);
       localStorage.setItem('club-remember', remember ? 'yes' : 'no');
       setAdmin(data.admin); setPassword(''); reveal(false);
-      const remind = data.admin.role !== 'super_admin';
+      const remind = !['super_admin','agent'].includes(data.admin.role);
       setShowSubscribe(remind);
       if (remind) playLoginReminder();
     } catch (err) {
@@ -96,6 +97,7 @@ export default function App() {
     window.speechSynthesis?.cancel();
   }
 
+  if (admin?.role==='agent') return <AgentWallet admin={admin} onLogout={logout}/>;
   if (admin) return <>
     <Users admin={admin} onLogout={logout} />
     {showSubscribe && <SubscribePrompt dismiss={dismissSubscribe} />}

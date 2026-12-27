@@ -1,3 +1,4 @@
+const {isFullAdmin}=require('../../services/adminAccess');
 // Private 30-second sandbox. No player rounds, picks, balances or settlements.
 const router=require('express').Router();
 const pool=require('../../config/db');
@@ -7,7 +8,7 @@ const interval=30000;
 const nextClose=()=>Math.floor(Date.now()/interval)*interval+interval;
 const enabled=()=>process.env.REAL_MONEY_ENABLED==='false';
 router.use((req,res,next)=>{
-  if(!enabled() || !(req.admin.role==='super_admin'||req.admin.readOnly))return res.sendStatus(403);
+  if(!enabled() || !(isFullAdmin(req.admin)||req.admin.readOnly))return res.sendStatus(403);
   if(typeof req.query.game!=='string'||!Object.hasOwn(games,req.query.game))return res.sendStatus(400);
   next();
 });
@@ -18,7 +19,7 @@ router.get('/',wrap(async(req,res)=>{
   res.json({game,name:games[game],now:Date.now(),rounds,previous:rows.find(r=>r.closes===close-interval)});
 }));
 router.put('/',wrap(async(req,res)=>{
-  if(req.admin.role!=='super_admin')return res.sendStatus(403);
+  if(!isFullAdmin(req.admin))return res.sendStatus(403);
   const game=req.query.game,{closes,result}=req.body||{};
   const count=game==='5d'?5:['k3','moto'].includes(game)?3:1;
   const valid=n=>Number.isInteger(n)&&(game==='k3'?n>=1&&n<=6:game==='moto'?n>=1&&n<=10:n>=0&&n<=9);

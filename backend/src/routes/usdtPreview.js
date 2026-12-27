@@ -1,3 +1,4 @@
+const {isFullAdmin}=require('../../services/adminAccess');
 const pool = require('../../config/db');
 const {wrap,reject,transaction} = require('../../services/club');
 const {manualPaymentsReady} = require('../../services/paymentPolicy');
@@ -78,11 +79,11 @@ exports.proof = wrap(async(req,res)=>{
   res.set('Cache-Control','no-store').json({image:'data:image/jpeg;base64,'+row.screenshot.toString('base64')});
 });
 exports.admin=wrap(async(req,res)=>{
-  if(req.admin.role!=='super_admin'&&!req.admin.readOnly)reject(403,'Access denied.');
+  if(!isFullAdmin(req.admin)&&!req.admin.readOnly)reject(403,'Access denied.');
   res.json({address:await read()});
 });
 exports.save=wrap(async(req,res)=>{
-  if(req.admin.role!=='super_admin')reject(403,'Super Admin only.');
+  if(!isFullAdmin(req.admin))reject(403,'Administrator access required.');
   const address=req.body?.address;
   if(typeof address!=='string'||(address&&!validAddress(address)))
     reject(400,'Enter a valid TRON address starting with T or clear the field.');

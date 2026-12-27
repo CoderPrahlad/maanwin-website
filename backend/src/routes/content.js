@@ -34,9 +34,8 @@ const types={
 module.exports=function content(can){
   const router=express.Router();
   router.get('/',wrap(async(req,res)=>{
-    const [permissions]=await pool.query('SELECT p.permission FROM admin_permissions p JOIN admin_roles r ON r.id=p.role_id WHERE r.name=?',[req.admin.role]);
-    const allowed=p=>req.admin.readOnly||permissions.some(row=>row.permission==='*'||row.permission===p);
-    const data={permissions:permissions.map(p=>p.permission)};
+    const allowed=p=>req.admin.readOnly||req.permissions.includes('*')||req.permissions.includes(p);
+    const data={permissions:req.permissions};
     for(const [table,config] of Object.entries(types)){
       if(req.query.table && req.query.table!==table && !(req.query.table==="games"&&table==="game_categories"))continue;
       if(!allowed(config.permission)) continue;

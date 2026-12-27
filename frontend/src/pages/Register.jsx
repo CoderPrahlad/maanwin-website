@@ -27,7 +27,7 @@ export default function Register() {
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [referral, setReferral] = useState(
-    () => new URLSearchParams(window.location.search).get('ref') || ''
+    () => new URLSearchParams(window.location.hash.slice(1)).get('activate') || new URLSearchParams(window.location.search).get('ref') || ''
   );
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
@@ -73,6 +73,7 @@ export default function Register() {
       {puzzle && <SlidePuzzle action="register" busy={loading} submit={submitVerified} cancel={()=>showPuzzle(false)}/>}
       <AuthHeader back="/login" title={t('Register')}/>
       <main className="auth-body">
+        {/^AP[A-F0-9]{18}$/i.test(referral) && <p className="auth-context">Activate your player ID with the same phone number and choose your own password.</p>}
         {error && <div className="auth-error" role="alert">{t(error)}</div>}
 
           <form onSubmit={handleRegister}>

@@ -128,6 +128,11 @@ router.post('/register', registrationLimiter, puzzle.check('register'), safe(asy
     });
   }
 
+  const code=value.referral_code?.toUpperCase()||'';
+  const invite=/^AG[A-F0-9]{12}$/.test(code);
+  const activation=/^AP[A-F0-9]{18}$/.test(code);
+  const agents=require('../../services/agentWallet');
+  if(invite||activation)await agents.ensure();
   const conn = await pool.getConnection();
 
   try {
@@ -137,6 +142,20 @@ router.post('/register', registrationLimiter, puzzle.check('register'), safe(asy
       'SELECT id FROM users WHERE mobile = ?',
       [value.phone]
     );
+
+    if (activation) {
+      const hash=await bcrypt.hash(value.password,10);
+      const [updated]=await conn.query(
+        "UPDATE users SET password_hash=? WHERE mobile=? AND status='active' AND password_hash=?",
+        [hash,value.phone,'!pending:'+hashToken(code)]);
+      if(!updated.affectedRows || !rows.length){
+        await conn.rollback();
+        return res.status(400).json({error:'Invalid activation code or phone number.'});
+      }
+      const session=await createSession(rows[0].id,req,conn);
+      await conn.commit();
+      return res.status(201).json(session);
+    }
 
     if (rows.length) {
       await conn.rollback();
@@ -148,7 +167,17 @@ router.post('/register', registrationLimiter, puzzle.check('register'), safe(asy
     let referredById = null;
     let eligible = false;
 
-    if (value.referral_code) {
+    let agentId;
+    if(invite){
+      const [[agent]]=await conn.query(
+        "SELECT w.agent_id FROM agent_wallets w JOIN admins a ON a.id=w.agent_id JOIN admin_roles r ON r.id=a.role_id WHERE w.invite_code=? AND a.status='active' AND r.name='agent' FOR UPDATE",
+        [code]);
+      if(!agent){
+        await conn.rollback();
+        return res.status(400).json({error:'Invalid agent invite code.'});
+      }
+      agentId=agent.agent_id;
+    }else if (value.referral_code) {
       const [ref] = await conn.query(
         `SELECT u.id, v.user_id AS viewer FROM users u LEFT JOIN club_invite_codes c ON c.user_id=u.id LEFT JOIN club_viewers v ON v.user_id=u.id
          WHERE (u.referral_code=? OR c.code=?) AND u.status='active' AND u.mobile<>?`,
@@ -173,6 +202,7 @@ router.post('/register', registrationLimiter, puzzle.check('register'), safe(asy
       inviter: referredById
     });
 
+    if(agentId)await agents.linkPlayer(conn,agentId,userId);
     if (process.env.REAL_MONEY_ENABLED === 'true') {
       await creditWelcome(conn, userId);
     }

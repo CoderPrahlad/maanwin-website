@@ -1,4 +1,5 @@
-﻿const express = require('express');
+const {isFullAdmin}=require('../../services/adminAccess');
+const express = require('express');
 const Joi = require('joi');
 const QRCode = require('qrcode');
 const pool = require('../../config/db');
@@ -15,12 +16,12 @@ module.exports = function paymentSettingsRouter(
   // Admin authentication
 
 
-  // Super admin only
+  // Full administrators and read-only previews
   router.use((req, res, next) => {
     if (req.admin?.readOnly && req.method==='GET') return next();
-    if (!req.admin || req.admin.role !== 'super_admin') {
+    if (!isFullAdmin(req.admin)) {
       return res.status(403).json({
-        error: 'Super admin access required'
+        error: 'Administrator access required'
       });
     }
 

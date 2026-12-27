@@ -59,9 +59,9 @@ const groups = [
   ],
   [
     'Support',
-    ['Customer Service', 'users.view'],
-    ['Users Feedback', 'users.view'],
-    ['Live Chat', 'users.view'],
+    ['Customer Service', 'support'],
+    ['Users Feedback', 'support'],
+    ['Live Chat', 'support'],
     ['Telegram', 'users.view'],
     ['Go to Website', 'users.view']
   ]
@@ -256,7 +256,7 @@ function adjustmentKey(){
   return Array.from(bytes,(n,i)=>([4,6,8,10].includes(i)?'-':'')+n.toString(16).padStart(2,'0')).join('');
 }
 
-function Members({owner,readOnly,can,records,report,focus}){
+function Members({owner,superAdmin,readOnly,can,records,report,focus}){
   const [page,setPage]=useState(1),[q,search]=useState(''),[status,filter]=useState(['active','blocked','pending','approved','rejected'].includes(focus)?focus:records&&!report?'pending':'all');
   const [selected,open]=useState(null),[notice,say]=useState(''),[busy,wait]=useState(false);
   const [passwordUser,setPasswordUser]=useState(null);
@@ -266,7 +266,7 @@ function Members({owner,readOnly,can,records,report,focus}){
   const original=state.data?.[records?'deposits':'users'];
   const [rows,controls]=usePageFilter(original,page,records?'Amount':'Name');
   async function manageMember(user,action){
-    if(!owner||busy)return;
+    if(!owner||busy||(action==='delete'&&!superAdmin))return;
     if(action==='delete'){
       if(user.viewer_id) return act('/operations/viewers/'+user.viewer_id,'DELETE',{});
       return act('/operations/members/'+user.id+'/account','DELETE',{reason:'Closed by admin from Users'});
@@ -299,7 +299,7 @@ function Members({owner,readOnly,can,records,report,focus}){
     </form>
     {controls}
     {!records&&!readOnly&&<button disabled={!rows?.length} onClick={()=>download(rows.map(({public_id,nickname,mobile,status,created_at,wallet_balance})=>({public_id,nickname,mobile,status,created_at,wallet_balance})),'users-'+page)}>Export page CSV</button>}
-    {!records&&owner&&!readOnly&&passwordUser&&<MemberPassword user={passwordUser} onClose={()=>setPasswordUser(null)}/>}
+    {!records&&superAdmin&&!readOnly&&passwordUser&&<MemberPassword user={passwordUser} onClose={()=>setPasswordUser(null)}/>}
     {records&&<p>Approve confirms a manual receipt and credits the member’s wallet once. Gateway transactions retain their provider checks.</p>}
     {notice&&<p role="status">{notice}</p>}
     
@@ -326,7 +326,7 @@ function Members({owner,readOnly,can,records,report,focus}){
           onClick={()=>act('/deposits/'+u.id,'PATCH',{action:a},a+' '+money(u.amount)+' for '+u.public_id+'?')}>{a}</button>):'—'):
           <><button onClick={()=>open(u.id)}>Profile</button>
           {(owner||readOnly)&&['active','blocked'].includes(u.status)&&<>
-            {['add','subtract','delete'].map((action,i)=><button key={action} disabled={busy||readOnly} className={i===2?'danger':''}
+            {(superAdmin?['add','subtract','delete']:['add','subtract']).map((action,i)=><button key={action} disabled={busy||readOnly} className={i===2?'danger':''}
               onClick={()=>manageMember(u,action)}>{[u.viewer_id?'+ Add practice coins':'+ Add bonus',u.viewer_id?'Minus practice coins':'Minus bonus','Delete user'][i]}</button>)}
           </>}
           {can('users.manage')&&<>
@@ -336,7 +336,7 @@ function Members({owner,readOnly,can,records,report,focus}){
               act('/users/'+u.id+'/status','PATCH',{status:block?'blocked':'active',reason},'Change status for '+u.public_id+'?');
             }}>{u.status==='active'?'Suspend':'Restore'}</button>}
           </>}
-          {(owner||readOnly||can('users.manage'))&&<button type="button" aria-haspopup="dialog"
+          {superAdmin&&<button type="button" aria-haspopup="dialog"
             disabled={busy||readOnly||!owner||!['active','blocked'].includes(u.status)}
             onClick={()=>setPasswordUser(u)}>Change password</button>}</>}</td></tr>)}</tbody></table></div>
       {!rows.length&&<p>No matches</p>}<Pager page={page} set={setPage} total={state.data.total}/></>}
@@ -428,10 +428,11 @@ function Withdrawals({readOnly,manage}){
 export default function Users({admin,onLogout}){
   const profile=useApi('/profile');
   const me=useApi('/me',60000);
-  const owner=me.data?.role==='super_admin';
+  const superAdmin=me.data?.role==='super_admin';
+  const owner=superAdmin||me.data?.role==='admin';
   const readOnly=!!me.data?.readOnly;
   const can=p=>p==='owner'?owner:me.data?.permissions?.some(x=>x===p||x==='*');
-  const visibleToUser=p=>readOnly||can(p);
+  const visibleToUser=p=>readOnly||(p==='support'?can('support.manage')||can('users.view'):can(p));
   const [days,setDays]=useState(7),[tab,select]=useState(''),[q,set]=useState(''),[fold,toggle]=useState(()=>innerWidth>=851&&localStorage.getItem('mw-fold')==='1'),[alerts,show]=useState(false);
   const overview=useApi(can('reports.view')?'/operations/overview?days='+days:null,60000);
   const menu=groups.flatMap(g=>g.slice(1)).filter(([,p])=>visibleToUser(p));
@@ -521,14 +522,14 @@ export default function Users({admin,onLogout}){
             <button aria-pressed={page==='Withdrawal Requests'} onClick={()=>go('Withdrawal Requests')}>Withdrawals</button>
           </div>}
         {profilePages.includes(page)?<Profile state={profile} page={page} locked={!owner} logout={onLogout}/>:['plays','sessions'].includes(table)?<ActivityTable table={table}/>:table?<Content table={table} readOnly={readOnly}/>:page==='Dashboard'?<Overview readOnly={readOnly} menu={menu} go={go} state={overview} days={days} setDays={setDays}/>:
-          page==='Users'?<Members owner={owner} readOnly={readOnly} focus={focus} can={visibleToUser}/>:page==='Lottery demos'?<Lottery owner={owner} readOnly={readOnly}/>:
+          page==='Users'?<Members superAdmin={superAdmin} owner={owner} readOnly={readOnly} focus={focus} can={visibleToUser}/>:page==='Lottery demos'?<Lottery owner={owner} readOnly={readOnly}/>:
           page==='Android APK'?<Apk readOnly={readOnly}/>:page==='Site logo'?<HomeArt logo readOnly={readOnly}/>:page==='Splash screen'?<HomeArt splash readOnly={readOnly}/>:page==='Withdrawal Requests'?<Withdrawals readOnly={readOnly} manage={visibleToUser('withdrawals.manage')}/>:
           page==='Theme Control'?<ThemeControl readOnly={readOnly || !can('site.manage')}/>:
           page==='Verification settings'?<PaymentSettings readOnly={readOnly}/>:['Payment records','Transaction reports'].includes(page)?<Members readOnly={readOnly} focus={focus} can={visibleToUser} records report={page!=='Payment records'}/>:
           ['Customer Service','Users Feedback','Live Chat','Telegram','Go to Website'].includes(page)
-            ?<Support page={page} readOnly={readOnly || (page==='Customer Service' && !can('users.manage') && !can('support.manage'))} websiteUrl={import.meta.env.VITE_KHELV_WEBSITE_URL||''} telegramUrl={import.meta.env.VITE_KHELV_TELEGRAM_URL||''}/>
+            ?<Support page={page} readOnly={readOnly || (!can('users.manage') && (!can('support.manage') || ['Telegram','Go to Website'].includes(page)))} websiteUrl={import.meta.env.VITE_KHELV_WEBSITE_URL||''} telegramUrl={import.meta.env.VITE_KHELV_TELEGRAM_URL||''}/>
             :['Administrators','Roles & permissions'].includes(page)
-              ?<Access page={page} readOnly={readOnly} createViewer={focus==='viewer'}/>
+              ?<Access superAdmin={superAdmin} page={page} readOnly={readOnly} createViewer={focus==='viewer'}/>
               :<Settings page={page} readOnly={readOnly}/>}
       </div>}
       <DashboardCredit/>

@@ -1,3 +1,4 @@
+const {isFullAdmin}=require('../../services/adminAccess');
 const fs=require('node:fs');
 const path=require('node:path');
 const crypto=require('node:crypto');
@@ -40,11 +41,11 @@ async function verify(file){
 }
 
 exports.info=wrap(async(req,res)=>{
-  if(req.admin.role!=='super_admin'&&!req.admin.readOnly)reject(403,'Access denied.');
+  if(!isFullAdmin(req.admin)&&!req.admin.readOnly)reject(403,'Access denied.');
   res.json({release:await current()});
 });
 exports.publish=wrap(async(req,res)=>{
-  if(req.admin.role!=='super_admin')reject(403,'Super Admin only.');
+  if(!isFullAdmin(req.admin))reject(403,'Administrator access required.');
   if(!req.is('application/vnd.android.package-archive'))reject(415,'APK required.');
   const size=Number(req.headers['content-length']);
   if(!Number.isSafeInteger(size)||size<1||size>limit)reject(413,'Choose an APK up to 100 MB.');

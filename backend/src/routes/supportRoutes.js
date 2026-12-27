@@ -49,7 +49,8 @@ function requireManage(req, res, next) {
 
   if (
     !req.permissions?.includes('*') &&
-    !req.permissions?.includes('users.manage')
+    !req.permissions?.includes('users.manage') &&
+    !req.permissions?.includes('support.manage')
   ) {
     return res.status(403).json({
       error: 'Permission denied'
@@ -434,7 +435,7 @@ router.get('/settings', asyncHandler(async (req, res) => {
 // PUT /api/admin/support/settings
 router.put(
   '/settings',
-  requireManage,
+  (req,res,next)=>req.permissions?.some(p=>p==='*'||p==='users.manage')&&!req.admin.readOnly?next():res.sendStatus(403),
   asyncHandler(async (req, res) => {
     const body = req.body || {};
 
