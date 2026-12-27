@@ -1,4 +1,3 @@
-import SlidePuzzle from '../components/SlidePuzzle';
 import {useLanguage} from '../Language';
 
 import { useState } from 'react';
@@ -44,11 +43,11 @@ export default function Login() {
   const [showPassword, setShowPassword] = useState(false);
   const [remember, setRemember] = useState(true);
   const [error, setError] = useState('');
-  const [puzzle, showPuzzle] = useState(false);
   const [loading, setLoading] = useState(false);
 
   async function handleLogin(e) {
     e.preventDefault();
+    if (loading) return;
     setResetDone(false);
     setError('');
 
@@ -66,14 +65,10 @@ export default function Login() {
       return;
     }
 
-    showPuzzle(true);
-  }
-
-  async function submitVerified(proof) {
     setLoading(true);
 
     try {
-      const { data } = await login(phone, password, proof);
+      const { data } = await login(phone, password);
 
       setAuth(null, data.accessToken, data.refreshToken);
 
@@ -82,7 +77,6 @@ export default function Login() {
       setAuth(me.data, data.accessToken, data.refreshToken);
 
       if (walletAction && me.data?.demo) {
-        showPuzzle(false);
         setError('Sign in with your INR wallet account to continue.');
       }
       else if(walletAction) navigate(walletAction==='withdraw'?'/account?view=Withdraw':'/wallet',{replace:true});
@@ -92,8 +86,6 @@ export default function Login() {
         navigate('/game/'+destination.launchGame,{replace:true});
       else navigate('/', { replace: true, state:{welcome:true} });
     } catch (err) {
-      if (err.response?.data?.code === 'PUZZLE') return err.response.data.error;
-      showPuzzle(false);
       setError(
         err.response?.data?.error ||
         'Invalid phone number or password.'
@@ -105,7 +97,13 @@ export default function Login() {
 
   return (
     <div className="auth-screen khelv-login">
-      {puzzle && <SlidePuzzle action="login" busy={loading} submit={submitVerified} cancel={()=>showPuzzle(false)}/>}
+      {loading && <div className="login-loading" role="status" aria-label="Logging in">
+        <svg viewBox="0 0 40 40" aria-hidden="true">
+          {Array.from({length:12},(_,i)=>
+            <path key={i} d="M20 2v8" transform={'rotate('+i*30+' 20 20)'} opacity={(i+1)/12}/>
+          )}
+        </svg>
+      </div>}
 
       <AuthHeader back="/" title={t('Log in')}/>
       {recovering&&<ForgotPassword initialPhone={viewer?'':phone} PhoneIcon={PhoneIcon} LockIcon={LockIcon}
@@ -131,7 +129,7 @@ export default function Login() {
           </div>
         )}
 
-        <form onSubmit={handleLogin}>
+        <form onSubmit={handleLogin} inert={loading ? '' : undefined}>
 
           {/* PHONE */}
           <div className="auth-field">
@@ -211,7 +209,7 @@ export default function Login() {
             type="submit"
             disabled={loading}
           >
-            {loading ? <span role="status"><i className="club-pending" aria-hidden="true"/> Loading&hellip;</span> : lang.id==='en'?'Login':t('Log in')}
+            {loading ? 'Logging in…' : lang.id==='en'?'Login':t('Log in')}
           </button>
 
           {/* REGISTER BUTTON */}
