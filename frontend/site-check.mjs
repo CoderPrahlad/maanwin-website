@@ -128,7 +128,7 @@ try{
   await click('.k3-totals button:first-child');
   assert.ok(await run('document.body.innerText.includes("already saved")'));
   await click('.history-tabs button:last-child');
-  assert.equal(await run('document.querySelectorAll(".round-history tbody tr").length'),2);
+  assert.equal(await run('document.querySelectorAll(".pick-history summary").length'),2);
   await go('game/5d');failPost=true;
   await click('button[aria-label="A 1"]');await click('.demo-footer button:last-child');
   assert.ok(await run('document.body.innerText.includes("Round closed")'));

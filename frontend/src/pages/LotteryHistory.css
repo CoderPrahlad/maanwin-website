@@ -66,3 +66,33 @@
 .trend-positions button[aria-pressed=true] {background:#fa7414}
 .trend-board.dice-board {min-width:max(510px,125cqw);--period:32%;--badge:6%}
 .dice-board .trend-ring {font-size:max(10px,2.6cqw)}
+
+.pick-more {display:flex;justify-content:flex-end;margin:0 2.5% 2%}
+.pick-more a {border:1px solid #515969;border-radius:6px;padding:.45em 1em;color:#c5cbd9;text-decoration:none}
+.pick-history {container-type:inline-size;background:#131a29;color:#f5f7ff;border-radius:9px;overflow:hidden;text-align:left}
+.pick-history summary {display:grid;grid-template-columns:10.6cqw 1fr 27cqw;gap:3cqw;align-items:center;padding:4.2cqw 3.4cqw;cursor:pointer;list-style:none}
+.pick-history summary::-webkit-details-marker {display:none}
+.pick-history summary:focus-visible {outline:2px solid #ffac45;outline-offset:-2px}
+.pick-icon {display:grid;place-items:center;aspect-ratio:1;border-radius:25%;background:#6472ca;font-size:7cqw;line-height:1.1;text-align:center;color:white}
+.pick-icon[data-long=true] {font-size:2.65cqw;overflow-wrap:anywhere}
+.pick-icon[data-tone=Green] {background:#43b477}
+.pick-icon[data-tone=Red] {background:#ee555d}
+.pick-icon[data-tone=Violet] {background:#ad54e7}
+.pick-icon[data-tone=Green-Violet] {background:linear-gradient(135deg,#43b477 49%,#b354ee 51%)}
+.pick-icon[data-tone=Red-Violet] {background:linear-gradient(135deg,#ee555d 49%,#b354ee 51%)}
+.pick-icon[data-tone=Big] {background:#fa972d}
+.pick-icon[data-tone=Small] {background:#639ef3}
+.pick-period {display:grid;gap:1cqw;font-size:4cqw;letter-spacing:-.025em}
+.pick-period time {white-space:nowrap}
+.pick-period time::after {content:'';display:inline-block;border:1cqw solid transparent;border-top-color:#798499;margin-left:1cqw;vertical-align:middle}
+.pick-history details[open] time::after {transform:rotate(180deg)}
+.pick-period small {font-size:3.35cqw;color:#a0abbd;letter-spacing:0}
+.pick-status {display:grid;justify-items:end;gap:1.5cqw;color:#acb8cf;font-size:3.35cqw}
+.pick-status[data-status=Win] {color:#55c995}
+.pick-status[data-status=Loss] {color:#ff777c}
+.pick-status[data-status=Pending] {color:#ffb04c}
+.pick-status span {min-width:17cqw;border:1px solid currentColor;border-radius:1.4cqw;padding:.1em .45em;text-align:center}
+.pick-status strong {font-weight:500;overflow-wrap:anywhere;max-width:27cqw;text-align:right}
+.pick-history dl {display:grid;grid-template-columns:auto 1fr;gap:2cqw;background:#101623;padding:3cqw 4cqw;margin:0;font-size:3.5cqw}
+.pick-history dt {color:#a0abbd}
+.pick-history dd {margin:0;text-align:right;justify-self:end}

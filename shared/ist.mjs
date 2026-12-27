@@ -17,6 +17,10 @@ function calendar(value) {
 }
 export function dateIST(value) { return calendar(value)?.date ?? '—'; }
 export function timeIST(value) { return calendar(value)?.time ?? '—'; }
+export function timestampIST(value) {
+  const c=calendar(value);
+  return c ? c.iso+' '+c.clock : '—';
+}
 export function when(value) {
   const c=calendar(value);
   return c ? c.date+' '+c.time : '—';

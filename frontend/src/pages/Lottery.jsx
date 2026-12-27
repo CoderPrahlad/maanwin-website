@@ -619,6 +619,7 @@ export default function Lottery({ game,practice, realMoney = false }) {
           closes_at,
           choice: item,
           stake: entry.stake ?? amount,
+          submitted_at: entry.submitted_at ?? new Date().toISOString(),
           correct: null
         };
 

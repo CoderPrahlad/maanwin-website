@@ -1,5 +1,6 @@
 ﻿import {useState,useEffect} from 'react';
-import {when} from '../../../shared/ist.mjs';
+import {Link} from 'react-router-dom';
+import {when,timestampIST} from '../../../shared/ist.mjs';
 import client from '../api/client';
 import {Period,numberColors} from './RoundEffects';
 import {Faces} from './K3Dice';
@@ -42,16 +43,36 @@ function Results({game,rows,seconds}) {
   </table>;
 }
 
+const money=new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR'});
+
 function Personal({rows,game}) {
-  return <table>
-    <thead><tr><th>Period</th><th>Pick</th><th>Match</th><th>Result</th></tr></thead>
-    <tbody>{rows.map(row=><tr key={row.id??row.closes_at+'-'+row.seconds+'-'+row.choice}>
-      <td><Period ms={row.closes_at} game={game} seconds={row.seconds}/><small>{duration(row.seconds)}</small></td>
-      <td>{row.choice.replace(':',' ')}{row.submitted_at&&<small>{when(row.submitted_at)}</small>}</td>
-      <td>{row.archived?'Archived':row.correct==null?'Pending':row.correct?'Correct':'Miss'}</td>
-      <td>{row.result ? game==='k3'?<Faces values={row.result}/>:row.result.join(' ') : '—'}</td>
-    </tr>)}</tbody>
-  </table>;
+  return <div className="pick-history">{rows.map(row=>{
+    const [group,pick]=row.choice.split(':');
+    const label=game==='5d'?group+' '+pick:pick;
+    const tone=group==='Number'?numberColors(Number(pick)).join('-'):pick;
+    const status=Number(row.archived)?'Archived':row.correct==null?'Pending':Number(row.correct)?'Win':'Loss';
+    const payout=row.payout===undefined?row.earned:row.payout;
+    const amount=status==='Win'?payout:status==='Loss'?row.stake:null;
+    return <details key={row.id??row.closes_at+'-'+row.seconds+'-'+row.choice}>
+      <summary>
+        <span className="pick-icon" data-tone={tone} data-long={label.length>2}>{label}</span>
+        <span className="pick-period">
+          <Period ms={row.closes_at} game={game} seconds={row.seconds}/>
+          <small>{timestampIST(row.submitted_at)}</small>
+        </span>
+        <span className="pick-status" data-status={status}>
+          <span>{status}</span>
+          {!row.practice && Number(amount)>0 && <strong>{status==='Win'?'+':'-'}{money.format(amount)}</strong>}
+        </span>
+      </summary>
+      <dl>
+        <dt>Pick</dt><dd>{group} / {pick}</dd>
+        <dt>Duration</dt><dd>{duration(row.seconds)}</dd>
+        <dt>Bet</dt><dd>{row.practice?row.points+' points':row.stake!=null?money.format(row.stake):'—'}</dd>
+        <dt>Result</dt><dd>{row.result?.length?game==='k3'?<Faces values={row.result}/>:row.result.join(' / '):'—'}</dd>
+      </dl>
+    </details>;
+  })}</div>;
 }
 
 function Chart({history,game,seconds,page}) {
@@ -128,6 +149,7 @@ export default function LotteryHistory({game,seconds,history,mine,total,practice
       {['Game history','Chart','My history'].map(name=><button key={name} aria-pressed={tab===name}
         onClick={()=>{setTab(name);setPage(1);}}>{name}</button>)}
     </div>
+    {personal && !practice && <div className="pick-more"><Link to="/account?view=Game%20history">More &rsaquo;</Link></div>}
     {loading ? <p>Loading results…</p>
       : request && older.error ? <p role="alert">Could not load this page. Try again.</p>
       : !rows?.length ? <p>{personal?'No predictions yet':'Waiting for the first result'}</p>
