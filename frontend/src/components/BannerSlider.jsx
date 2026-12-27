@@ -36,7 +36,6 @@ export default function BannerSlider({banners=[]}) {
           exit={{ opacity:0 }} transition={{ duration: reduced ? 0 : .35 }}>
           {active<slides.length?<div className="lobby-poster">
             <img src={ad.src} alt={ad.title} draggable="false"/>
-            {active!==5&&<small>Offer preview</small>}
           </div>:<Link to={/^\/(wallet|activity|promotion|account|game\/[a-z0-9-]+)?$/.test(ad.link_url)?ad.link_url:'/'}>
             <img alt="Club promotion" referrerPolicy="no-referrer" src={ad.src} onError={onImageError}/>
           </Link>}

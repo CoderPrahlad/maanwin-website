@@ -296,7 +296,7 @@ function WebsiteAutoLogin({ children }) {
   return children;
 }
 
-function AviatorLaunch(){
+function AviatorLaunch() {
   useEffect(()=>{window.location.replace('/aviator.html');},[]);
   return <LogoSpinner />;
 }
