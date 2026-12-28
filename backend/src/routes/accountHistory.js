@@ -1,3 +1,4 @@
+const { depositGap } = require('../../services/depositLimits');
 const { manualPaymentsReady } = require('../../services/paymentPolicy');
 const pool = require('../../config/db');
 const { games } = require('../../services/draws');
@@ -83,7 +84,8 @@ async function withdrawals(req, res) {
        FROM withdrawal_requests w`, 'w.id'
   );
   const withdrawalsEnabled = !req.user.viewer && await manualPaymentsReady(pool);
-  res.json({ ...meta, withdrawals: rows, withdrawalsEnabled });
+  const depositRemaining = await depositGap(pool, req.user.sub);
+  res.json({ ...meta, withdrawals: rows, withdrawalsEnabled, depositRemaining });
 }
 
 async function bets(req, res) {

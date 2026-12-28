@@ -30,7 +30,7 @@ const paymentSchema = Joi.object({
   amount: Joi.number()
     .positive()
     .precision(2)
-    .min(1)
+    .min(require('../../services/depositLimits').minimumDeposit)
     .max(100000)
     .required(),
 
@@ -102,7 +102,7 @@ router.post('/requests', safe(async (req, res) => {
 
   if (error) {
     return res.status(400).json({
-      error: 'Enter a valid amount and UTR.'
+      error: 'Enter a valid UTR and an amount of at least ₹200.'
     });
   }
 

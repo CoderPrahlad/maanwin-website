@@ -1,3 +1,4 @@
+const { depositGap } = require('../../services/depositLimits');
 const express = require('express');
 const Joi = require('joi');
 const pool = require('../../config/db');
@@ -123,6 +124,8 @@ router.post('/', safe(async (req, res) => {
       // Serialize retries, including two tabs submitting against the same history.
       const [[wallet]] = await db.query('SELECT id FROM wallets WHERE user_id = ? FOR UPDATE', [userId]);
       if (!wallet) throw new Error('Wallet not found');
+      const remaining = await depositGap(db, userId);
+      if (remaining > 0) return { remaining };
       const [[latest]] = await db.query(
         'SELECT CAST(id AS CHAR) latestId FROM withdrawal_requests WHERE user_id=? ORDER BY id DESC LIMIT 1 FOR UPDATE',
         [userId]
@@ -171,6 +174,7 @@ router.post('/', safe(async (req, res) => {
       };
     });
 
+    if (result?.remaining) return res.status(403).json({ error: '₹' + result.remaining + ' short of ₹1,000 in approved deposits. Minimum deposit ₹200.' });
     if (!result) return res.status(409).json({
       error: 'A withdrawal was already requested. Check withdrawal history before trying again.'
     });

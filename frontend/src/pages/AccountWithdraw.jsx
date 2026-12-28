@@ -79,7 +79,8 @@ export default function AccountWithdraw({ wallet, refresh, refreshing }) {
     ? 'Enter ₹1.00 to ₹500,000.00 with up to two decimal places.'
     : Number(amount) > balance ? 'Insufficient available balance.' : '';
   const enabled = history.data?.withdrawalsEnabled === true;
-  const ready = enabled && supported && !busy && !editing && !refreshing && hasBalance && !amountError &&
+  const remaining = history.data?.depositRemaining;
+  const ready = remaining === 0 && enabled && supported && !busy && !editing && !refreshing && hasBalance && !amountError &&
     !validate(method, details) && Array.isArray(records) && !history.error;
 
   function choose(next) {
@@ -157,6 +158,11 @@ export default function AccountWithdraw({ wallet, refresh, refreshing }) {
       {receipt && <div className="aw-receipt" role="status">Withdrawal #{receipt} · {records?.find(row => String(row.id) === String(receipt))?.status || 'Submitted'}</div>}
       {history.error ? <div role="alert">Cannot check withdrawals. <button type="button" onClick={()=>history.reload()}>Retry</button></div>
         : records && !enabled && <div className="aw-info" role="status">Withdrawals are paused while payment verification is unavailable.</div>}
+      {remaining != null && <div className="aw-info" role="status">
+        {remaining === 0 ? '₹1,000 deposit requirement met.' :
+          remaining < 200 ? '₹' + remaining + ' short of ₹1,000. Minimum deposit ₹200.' :
+          'Deposit ₹' + remaining.toLocaleString('en-IN') + ' more to reach ₹1,000 and withdraw.'}
+      </div>}
       <button className="aw-submit" disabled={!ready}>{busy ? 'Submitting…' : 'Withdraw'}</button>
     </form>
     <section className="aw-notes">
