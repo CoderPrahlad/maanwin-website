@@ -75,8 +75,8 @@ export default function AccountWithdraw({ wallet, refresh, refreshing }) {
   const hasBalance = !wallet.error && Number.isFinite(balance);
   const supported = method === 'usdt' || method === 'upi' || method === 'bank';
   const destination = method === 'usdt' ? details.trc20_address : method === 'upi' ? details.upi_id : details.account_number;
-  const amountError = !/^\d+(?:\.\d{1,2})?$/.test(amount) || Number(amount) < 1 || Number(amount) > 500000
-    ? 'Enter ₹1.00 to ₹500,000.00 with up to two decimal places.'
+  const amountError = !/^\d+(?:\.\d{1,2})?$/.test(amount) || Number(amount) < 200 || Number(amount) > 500000
+    ? 'Enter ₹200.00 to ₹500,000.00 with up to two decimal places.'
     : Number(amount) > balance ? 'Insufficient available balance.' : '';
   const enabled = history.data?.withdrawalsEnabled === true;
   const remaining = history.data?.depositRemaining;
@@ -123,7 +123,7 @@ export default function AccountWithdraw({ wallet, refresh, refreshing }) {
   return <div className="ac-request">
     <BalanceCards withdraw enabled={history.data?.withdrawalsEnabled} balance={balance} demo={wallet.data?.demo} refresh={refresh} busy={busy||refreshing}/>
     {wallet.error&&<Loading state={wallet}/>}
-    <p className="pay-label">Withdrawal amount: Min: ₹1 Max: ₹5,00,000</p>
+    <p className="pay-label">Withdrawal amount: Min: ₹200 Max: ₹5,00,000</p>
       <label className="aw-amount">₹
         <input form="withdraw-request" aria-label="Withdrawal amount" inputMode="decimal" value={amount} maxLength={12}
           disabled={!supported || busy} onChange={e => {setAmount(e.target.value); setError(''); setReceipt(null);}}
@@ -167,7 +167,7 @@ export default function AccountWithdraw({ wallet, refresh, refreshing }) {
     </form>
     <section className="aw-notes">
       <ul>
-        <li>Withdrawal amount range <b>₹1.00–₹500,000.00</b></li>
+        <li>Withdrawal amount range <b>₹200.00–₹500,000.00</b></li>
         {method==='usdt'?<li>Verify your receiving address and TRC20 network. Payment is sent manually after review.</li>:<li>Check the account number, IFSC or UPI ID before submitting your request.</li>}
         <li>Requests are reviewed before payment. Check withdrawal history for the latest status.</li>
       </ul>

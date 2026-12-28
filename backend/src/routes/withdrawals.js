@@ -25,7 +25,7 @@ router.use((req, res, next) => {
 });
 
 const withdrawSchema = Joi.object({
-  amount: Joi.number().strict().precision(2).min(1).max(500000).required(),
+  amount: Joi.number().strict().precision(2).min(200).max(500000).required(),
   afterId: Joi.string().pattern(/^\d{1,20}$/),
   method: Joi.string().valid('upi', 'bank', 'usdt').required(),
   trc20_address: Joi.string().trim().when('method',{is:'usdt',then:Joi.required(),otherwise:Joi.forbidden()}),
