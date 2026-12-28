@@ -73,7 +73,7 @@ export default function K3({data,left,choice,locked,pick,message,choose,showRule
       <div className="k3-round">
         <div>
           <div>Period <button onClick={showRules}>ⓘ How to play</button></div>
-          <Period ms={data.closes_at}/>
+          <Period ms={data.closes_at} game="k3" seconds={data.seconds}/>
         </div>
         <div>Time remaining<Countdown left={left}/></div>
       </div>

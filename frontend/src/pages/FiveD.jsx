@@ -26,7 +26,7 @@ export default function FiveD({data,left,locked,choose,showRules,message,childre
     </section>
     <section className="five-board">
       <div className="five-period">
-        <div>Period <button onClick={showRules}>ⓘ How to play</button><Period ms={data.closes_at}/></div>
+        <div>Period <button onClick={showRules}>ⓘ How to play</button><Period ms={data.closes_at} game="5d" seconds={data.seconds}/></div>
         <div>Time remaining<Countdown left={left}/></div>
       </div>
       <div className="five-reels" aria-label="Previous draw">
