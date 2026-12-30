@@ -76,7 +76,7 @@ export default function AccountVip({user}) {
       <section className="av-benefits">
         <h2><AccountIcon name="vip"/> VIP{index} Benefits</h2>
         {benefits.map(([kind,name,art])=><div key={kind} className="av-row">
-          <img src={'/images/account/'+art+'.webp'} alt=""/>
+          <img loading="lazy" decoding="async" src={'/images/account/'+art+'.webp'} alt=""/>
           <div>{name}<small>{kind==='level'?'Once per level':'Once per month'}</small></div>
           <span>{money(tier[kind])}</span>
         </div>)}
@@ -87,7 +87,7 @@ export default function AccountVip({user}) {
         <div className="av-art">{benefits.map(([kind,name,art])=>{
           const reward = data.claims.find(c=>c.kind===kind);
           return <div key={kind}>
-            <img src={'/images/account/'+art+'.webp'} alt=""/>
+            <img loading="lazy" decoding="async" src={'/images/account/'+art+'.webp'} alt=""/>
             <strong>{name}</strong>
             <small>{reward ? 'VIP'+reward.level+' '+money(reward.amount) : 'No reward due'}</small>
             <button disabled={!reward || !!busy} onClick={()=>receive(reward)}>{busy && busy===reward?.key?'Receiving...':'Receive'}</button>

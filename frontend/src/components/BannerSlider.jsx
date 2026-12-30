@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { localUpload } from './HomeImage.jsx';
 
 const slides = [
@@ -9,7 +8,13 @@ const slides = [
 ].map((title,i)=>({title,src:'/images/maanwin/banner-'+(i+1)+'.webp'}));
 
 export default function BannerSlider({banners=[]}) {
-  const reduced = useReducedMotion();
+  const [reduced, setReduced] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  useEffect(() => {
+    const query = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const update = () => setReduced(query.matches);
+    query.addEventListener('change', update);
+    return () => query.removeEventListener('change', update);
+  }, []);
   const [paused, setPaused] = useState(false);
   const [index, setIndex] = useState(0);
   const [failed, setFailed] = useState([]);
@@ -20,8 +25,8 @@ export default function BannerSlider({banners=[]}) {
   const active = index % count;
   useEffect(() => {
     if (paused || reduced || count<2) return;
-    const timer = setTimeout(() => setIndex((index + 1) % count), 5500);
-    return () => clearTimeout(timer);
+    const timer = setInterval(() => !document.hidden && setIndex((index + 1) % count), 5500);
+    return () => clearInterval(timer);
   }, [index, paused, reduced,count]);
   const ad=gallery[active];
   const onImageError = event => {
@@ -30,17 +35,13 @@ export default function BannerSlider({banners=[]}) {
   };
   return (
     <section className="club-banner" aria-label="Featured games">
-      <AnimatePresence initial={false}>
-        <motion.div key={ad.src} className="absolute inset-0"
-          initial={{ opacity:0, x:25 }} animate={{ opacity:1, x:0 }}
-          exit={{ opacity:0 }} transition={{ duration: reduced ? 0 : .35 }}>
+      <div key={ad.src} className="absolute inset-0 banner-enter">
           {active<slides.length?<div className="lobby-poster">
-            <img src={ad.src} alt={ad.title} draggable="false"/>
+            <img fetchpriority="high" src={ad.src} alt={ad.title} draggable="false"/>
           </div>:<Link to={/^\/(wallet|activity|promotion|account|game\/[a-z0-9-]+)?$/.test(ad.link_url)?ad.link_url:'/'}>
             <img alt="Club promotion" referrerPolicy="no-referrer" src={ad.src} onError={onImageError}/>
           </Link>}
-        </motion.div>
-      </AnimatePresence>
+      </div>
       {count>1 && <div className="club-banner-controls">
         {Array.from({length:count},(_,i) => <button className="p-2" key={i} aria-label={'Show banner '+(i+1)}
           aria-pressed={i === active} onClick={() => setIndex(i)}>

@@ -95,7 +95,7 @@ export default function MemberSupport({close}){
       {!page?<><h2>{label('Self Service','स्वयं सहायता')}</h2>
         <div className="service-list">
           {topics.map(([id,en,hi])=><button key={id} onClick={()=>setPage(id)}>
-            <img src={'/images/self-service/'+id+'.webp'} alt=""/>
+            <img loading="lazy" decoding="async" src={'/images/self-service/'+id+'.webp'} alt=""/>
             <span>{label(en,hi)}</span>
             <svg width="12" height="18" viewBox="0 0 12 18" aria-hidden="true"><path d="m2 3 7 6-7 6" fill="none" stroke="currentColor" strokeWidth="1.7"/></svg>
           </button>)}

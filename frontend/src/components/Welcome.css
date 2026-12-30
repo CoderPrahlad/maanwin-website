@@ -36,7 +36,7 @@
 .welcome-brand h1 {font-size:min(5dvh,28px);font-weight:700;color:#ffb22b;margin-bottom:1dvh}
 .welcome-brand button {display:block;margin:4dvh auto 0;width:min(72%,260px);padding:12px;border-radius:30px;font-weight:700;background:linear-gradient(#ffb22b,#ff7615)}
 .welcome-progress {position:absolute;bottom:1.5dvh;left:38%;width:24%;height:3px;background:#628dfd55;border-radius:6px;overflow:hidden}
-.welcome-progress::after {content:'';display:block;height:100%;background:#ff951e;transform-origin:left;animation:welcome-time 3s linear both}
+.welcome-progress::after {content:'';display:block;height:100%;background:#ff951e;transform-origin:left;animation:welcome-time 350ms linear both}
 @keyframes welcome-time {from{transform:scaleX(0)}}
 @media(prefers-reduced-motion:reduce) {.welcome-progress {display:none}}
 .welcome-brand p {margin-top:1.5dvh;font-size:13px;color:#adbed1}

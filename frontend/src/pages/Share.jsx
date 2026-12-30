@@ -30,7 +30,7 @@ export default function Share(){
     <h1>Share</h1>
     <div className="invite-services">
       {services.map(([name,base],i)=>{
-        const label=<><span><img src={'/images/lobby/share-'+i+'.svg'} alt=""/></span>{!base && copied?'Copied':name}</>;
+        const label=<><span><img loading="lazy" decoding="async" src={'/images/lobby/share-'+i+'.svg'} alt=""/></span>{!base && copied?'Copied':name}</>;
         if(!token) return <Link key={name} to="/login">{label}</Link>;
         if(!code) return <button key={name} disabled>{label}</button>;
         return base?<a key={name} href={base+encodeURIComponent(url)} target="_blank" rel="noopener noreferrer">{label}</a>
@@ -42,8 +42,8 @@ export default function Share(){
     <ol>
       {rewards.map(([amount,count],i)=><li key={count} style={{gridRow:1+Math.floor(i/4),gridColumn:i%8<4?1+i%4:4-i%4}}>
         <strong>+{amount} 🪙</strong>
-        <img src="/images/lobby/chest.webp" alt=""/>
-        <span><img src="/images/lobby/share-5.svg" alt="Invites"/>+{count}</span>
+        <img loading="lazy" decoding="async" src="/images/lobby/chest.webp" alt=""/>
+        <span><img loading="lazy" decoding="async" src="/images/lobby/share-5.svg" alt="Invites"/>+{count}</span>
       </li>)}
     </ol>
   </section>;

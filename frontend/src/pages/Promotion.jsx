@@ -50,7 +50,7 @@ export default function Promotion(){
       <button key={label} aria-label={label} aria-pressed={slide===i} onClick={()=>setSlide(i)}/>)}</div>
     <button className="earn-invite" disabled={!code} onClick={()=>open('Invitation link')}>INVITE FRIENDS TO GET MONEY</button>
     <section className="earn-menu">{menu.map((title,i)=>{
-      const label=<><img src={'/images/earn/'+i+'.svg'} alt=""/><span>{title}</span></>;
+      const label=<><img loading="lazy" decoding="async" src={'/images/earn/'+i+'.svg'} alt=""/><span>{title}</span></>;
       if(i===1&&code)return <Copy key={title} text={code} className="earn-row">{label}<small>{code}</small></Copy>;
       return <button key={title} className="earn-row" disabled={i===1} onClick={()=>open(title)}>{label}<i/></button>;
     })}</section>

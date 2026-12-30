@@ -29,7 +29,7 @@ export default function Welcome({settings}) {
     el.showModal();
     const previous = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
-    const timeout = setTimeout(() => setOpen(false), 5500);
+    const timeout = setTimeout(() => setOpen(false), 900);
     return () => {
       clearTimeout(timeout);
       el.close();
@@ -39,7 +39,7 @@ export default function Welcome({settings}) {
   useEffect(() => {
     if (!ready || !open) return;
     markVisit(initial.current, true);
-    const id = setTimeout(() => setOpen(false), 3000);
+    const id = setTimeout(() => setOpen(false), 350);
     return () => clearTimeout(id);
   }, [ready, open]);
   function dismiss() { markVisit(initial.current, true); setOpen(false); }

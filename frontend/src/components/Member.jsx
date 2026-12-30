@@ -1,6 +1,5 @@
 ﻿import {useEffect,useRef,useState} from 'react';
 import {Link} from 'react-router-dom';
-import {motion,useReducedMotion} from 'framer-motion';
 import client from '../api/client';
 import './Member.css';
 
@@ -23,7 +22,7 @@ export function useRemote(path,interval=0) {
       pending=true;
       try {
         const {data}=await client.get(path,{signal:controller.signal,timeout:12000});
-        if(!controller.signal.aborted){hydrated=true;setResult({path,data});}
+        if(!controller.signal.aborted){hydrated=true;setResult(prev=>interval && !prev.error && prev.path===path && path.startsWith('/games') && JSON.stringify(prev.data)===JSON.stringify(data) ? prev : {path,data});}
       } catch(e) {
         if(!controller.signal.aborted) setResult(r=>({...r,error:errorText(e)}));
       }
@@ -65,11 +64,10 @@ export function Icon({name,size=24}){
 }
 
 export function MemberPage({title,children,action,backTo="/"}) {
-  const reduced=useReducedMotion();
-  return <motion.div className="member" initial={reduced?false:{opacity:.35,y:5}} animate={{opacity:1,y:0}}>
+  return <div className="member member-enter">
     {title && <header><Link to={backTo} aria-label={backTo === "/" ? "Home" : "Back"}>‹</Link><h1>{title}</h1><div>{action}</div></header>}
     {children}
-  </motion.div>;
+  </div>;
 }
 export function Panel({title,onClose,children}) {
   const ref=useRef(null);

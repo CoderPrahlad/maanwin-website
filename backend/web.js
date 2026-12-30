@@ -25,11 +25,17 @@ function panel(folder) {
     if (path.dirname(file) === path.join(dir, 'assets') && /-[\w-]{8,}\.[a-z0-9]+$/i.test(file)) {
       res.setHeader('Cache-Control','public, max-age=31536000, immutable');
     }
+    if (/\.(?:webp|png|jpe?g|avif|gif|svg|woff2?|ttf)$/i.test(file) && !res.hasHeader('Cache-Control')) {
+      res.setHeader('Cache-Control','public, max-age=3600');
+    }
     if (file.endsWith('.html')) res.setHeader('Cache-Control','no-cache');
   }}));
   router.get('*', (req,res) => {
     if (req.path.includes('/.') || req.path.startsWith('/assets/') || path.extname(req.path) || !req.accepts('html')) {
       return res.sendStatus(404);
+    }
+    if (folder === 'frontend' && req.path === '/') {
+      res.set('Link','</images/maanwin/banner-1.webp>; rel=preload; as=image');
     }
     res.set('Cache-Control','no-cache').sendFile(index);
   });

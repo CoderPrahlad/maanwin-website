@@ -79,18 +79,18 @@ function ActivityList({view,show}) {
       </div>
       <div className="activity-pair">
         <button onClick={() => show('gift')}>
-          <img src="/images/activity/gifts.webp" alt=""/>
+          <img loading="lazy" decoding="async" src="/images/activity/gifts.webp" alt=""/>
           <b>Gifts</b><span>Check gift availability and redemption details.</span>
         </button>
         <button onClick={() => show('daily')}>
-          <img src="/images/activity/attendance.webp" alt=""/>
+          <img loading="lazy" decoding="async" src="/images/activity/attendance.webp" alt=""/>
           <b>Attendance bonus</b><span>See the latest daily check-in activities.</span>
         </button>
       </div>
       <div className="activity-posters">
         {banners.map(([id,top,bottom,action,caption]) => {
           const content = <>
-            <div><img src={'/images/activity/'+id+'.webp'} alt=""/>
+            <div><img loading="lazy" decoding="async" src={'/images/activity/'+id+'.webp'} alt=""/>
               <span>{top}<strong>{bottom}</strong><em>{action} ›</em></span>
             </div>
             <b>{caption}</b>

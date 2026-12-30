@@ -51,7 +51,7 @@ export default function Home() {
   if(!catalogue.data&&!catalogue.error)return <>
     {!group&&<Header/>}
     <div className="catalogue-loading" role="status" aria-label="Loading games">
-      <div className="club-banner"/>
+      {!group&&<BannerSlider banners={banners.data?.banners||[]}/>}
       <div className="catalogue-cards">{Array.from({length:9},(_,i)=><span key={i}/>)}</div>
     </div>
   </>;

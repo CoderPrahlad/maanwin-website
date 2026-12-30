@@ -14,10 +14,17 @@ test('single-domain SPA routes, assets and API isolation', async t=>{
   for(const path of ['/','/wallet','/game/wingo','/coder','/coder/','/coder/settings']){
     const response=await get(path);
     assert.equal(response.status,200,path);
+    assert.equal(response.headers.get('cache-control'),'no-cache');
+    if(path==='/'){
+      assert.match(response.headers.get('link'),/banner-1.webp/);
+      const banner=await get('/images/maanwin/banner-1.webp');
+      assert.equal(banner.status,200);
+      assert.equal(banner.headers.get('cache-control'),'public, max-age=3600');
+    }
     const html=await response.text();
     const admin=path.startsWith('/coder');
-    assert.ok(html.includes(admin?'<title>Maan Win Admin</title>':'<title>maanwin</title>'));
-    const icon = admin ? '/coder/khelv.svg' : '/images/maanwin/app.webp';
+    assert.ok(html.includes(admin?'<title>MAAN WIN Admin Panel</title>':'<title>maanwin</title>'));
+    const icon = admin ? '/coder/maanwin.svg' : '/images/maanwin/app.webp';
     assert.ok(html.includes('href="'+icon+'"'));
     assert.match((await get(icon)).headers.get('content-type'),admin ? /image\/svg/ : /image\/webp/);
     const assets=[...html.matchAll(/(?:src|href)="([^"]+\.(?:js|css))"/g)];

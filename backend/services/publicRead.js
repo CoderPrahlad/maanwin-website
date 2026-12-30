@@ -1,4 +1,5 @@
 // One entry per public endpoint. Only use for responses independent of the request.
+const gzip = require('node:util').promisify(require('node:zlib').gzip);
 let revision = 0;
 module.exports = function publicRead(load, ttl = 3000) {
   let entry;
@@ -14,7 +15,17 @@ module.exports = function publicRead(load, ttl = 3000) {
         throw error;
       });
     }
-    res.json(await entry.pending);
+    const snapshot = entry;
+    const value = await snapshot.pending;
+    if (!res.send) return res.json(value);
+    snapshot.body ??= Buffer.from(JSON.stringify(value));
+    res.vary('Accept-Encoding').type('json').set('Cache-Control', 'private, no-cache');
+    if (snapshot.body.length >= 1024 && _req.acceptsEncodings('gzip', 'identity') === 'gzip') {
+      snapshot.compressed ??= gzip(snapshot.body, {level: 4}).catch(() => null);
+      const compressed = await snapshot.compressed;
+      if (compressed) return res.set('Content-Encoding', 'gzip').send(compressed);
+    }
+    return res.send(snapshot.body);
   };
 };
 module.exports.invalidateAfterWrite = (req,res,next) => {

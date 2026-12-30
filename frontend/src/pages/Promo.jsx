@@ -25,7 +25,7 @@ export default function Promo(){
   return <section className="promo-page">
     <header className="catalog-title"><Link to="/" aria-label="Home">‹</Link>Promotions</header>
     <nav aria-label="Promotions">{tabs.map((name,i)=><button key={name} onClick={()=>setTab(i)} aria-pressed={tab===i}>
-      <img src={'/images/maanwin/promo-'+i+'.webp'} alt=""/>{name}
+      <img loading="lazy" decoding="async" src={'/images/maanwin/promo-'+i+'.webp'} alt=""/>{name}
     </button>)}</nav>
     <p>Offer previews · Check availability and terms before depositing.</p>
     {groups[tab].map(offer=>{

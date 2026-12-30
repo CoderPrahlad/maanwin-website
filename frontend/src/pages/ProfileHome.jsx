@@ -32,7 +32,7 @@ export default function ProfileHome({me,balance,bonus,error,refresh,refreshing,o
         <button onClick={edit}><span>{me.nickname||'Member '+me.public_id}</span><img src={image('edit.svg')} alt={t('Edit profile')}/></button>
       </div>
       <button className="profile-rank" onClick={()=>open('VIP')}>
-        {vip?<AccountIcon name="badge" size={40}/>:<img src={image('icon_VIP0-e96f7a12.webp')} alt=""/>}
+        {vip?<AccountIcon name="badge" size={40}/>:<img loading="lazy" decoding="async" src={image('icon_VIP0-e96f7a12.webp')} alt=""/>}
         <span>VIP{vip}</span>
       </button>
     </div>
@@ -40,14 +40,14 @@ export default function ProfileHome({me,balance,bonus,error,refresh,refreshing,o
       <button className="profile-money" disabled={refreshing} onClick={refresh} aria-label={t('Total balance')+' '+balance+' · Refresh'}>
         <strong>{balance}</strong><img className={refreshing?'animate-spin':''} src={image('refresh.svg')} alt=""/>
       </button>
-      <Link to="/wallet?from=account"><img src={image('icon_mine_dep-193644b5.webp')} alt=""/>{t(me.demo?'Wallet':'Deposit')}</Link>
-      <button onClick={()=>open('Withdraw')}><img src={image('icon_mine_with-50d501ce.webp')} alt=""/>{t('Withdraw')}</button>
+      <Link to="/wallet?from=account"><img loading="lazy" decoding="async" src={image('icon_mine_dep-193644b5.webp')} alt=""/>{t(me.demo?'Wallet':'Deposit')}</Link>
+      <button onClick={()=>open('Withdraw')}><img loading="lazy" decoding="async" src={image('icon_mine_with-50d501ce.webp')} alt=""/>{t('Withdraw')}</button>
     </div>
     {!me.demo&&Number.isFinite(bonus)&&<div className="ac-notice">Bonus balance · ₹{bonus.toLocaleString('en-IN')}</div>}
     {(message||error)&&<p className="ac-notice" role="status">{error||message}</p>}
     <div className="profile-list">
       {rows.map(([icon,label,target,key])=>{
-        const content=<><img src={image(icon+'.svg')} alt=""/><span>{lang.id==='en'?label:t(key||(target.startsWith('/')?label:target))}</span>
+        const content=<><img loading="lazy" decoding="async" src={image(icon+'.svg')} alt=""/><span>{lang.id==='en'?label:t(key||(target.startsWith('/')?label:target))}</span>
           {icon==='notification'&&unread>0&&<b>{unread}</b>}
           {icon==='language'&&<small>{lang.id.toUpperCase()}</small>}<i aria-hidden="true"/></>;
         return target.startsWith('/')?<Link key={icon} to={target}>{content}</Link>:

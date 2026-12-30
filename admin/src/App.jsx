@@ -1,7 +1,8 @@
-import AgentWallet from './AgentWallet';
+import { lazy } from 'react';
+const AgentWallet = lazy(() => import('./AgentWallet'));
 ﻿import { useEffect, useState, useRef } from 'react';
 import { api } from './api.js';
-import Users from './Users.jsx';
+const Users = lazy(() => import('./Users.jsx'));
 import AdminBrand from './AdminBrand';
 import './Login.css';
 

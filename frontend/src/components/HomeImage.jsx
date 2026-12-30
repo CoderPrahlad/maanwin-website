@@ -30,7 +30,7 @@ export default function HomeImage({ id, upload, category = false }) {
       alt=""
       width={category ? 216 : 336}
       height={category ? 216 : 448}
-      loading={category ? 'eager' : 'lazy'}
+      loading="lazy"
       decoding="async"
       onError={() => setFailed(paths => [...paths, src])}
     />

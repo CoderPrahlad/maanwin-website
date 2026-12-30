@@ -1,4 +1,4 @@
-import Share from './pages/Share';
+
 ﻿
 import {
   lazy,
@@ -25,6 +25,7 @@ import Home from './pages/Home.jsx';
 import ProtectedRoute from './components/ProtectedRoute.jsx';
 import useAuthStore from './store/authStore.js';
 
+const Share = lazy(() => import('./pages/Share'));
 const Promo = lazy(() => import('./pages/Promo.jsx'));
 const Activity = lazy(() => import('./pages/Activity.jsx'));
 const Promotion = lazy(() => import('./pages/Promotion.jsx'));

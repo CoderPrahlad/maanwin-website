@@ -55,7 +55,7 @@ export default function SelfService({close}){
         <h2>{label('Self Service','स्वयं सहायता')}</h2>
         <div className="service-list">
           {topics.map(([icon,en,hi],i)=><button key={en} type="button" onClick={()=>setTopic(i)}>
-            <img src={'/images/self-service/'+icon+'.webp'} alt=""/>
+            <img loading="lazy" decoding="async" src={'/images/self-service/'+icon+'.webp'} alt=""/>
             <span>{label(en,hi)}</span>
             <svg width="12" height="18" viewBox="0 0 12 18" aria-hidden="true">
               <path d="m2 3 7 6-7 6" fill="none" stroke="currentColor" strokeWidth="1.7"/>

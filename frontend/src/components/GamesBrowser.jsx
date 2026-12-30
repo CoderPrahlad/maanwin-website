@@ -21,7 +21,7 @@ export default function GamesBrowser({group,sections,actions,Cover}){
     <nav ref={tabs} className="catalog-tabs no-scrollbar" aria-label="Game categories">
       {sections.map(({id,title})=><Link key={id} to={'/games/'+id} replace
         aria-current={active.id===id?'page':undefined} onClick={()=>setQuery('')}>
-        {id==='popular'?'🏆':<img alt="" src={'/images/lobby/'+(id==='casino'?'original':id==='more'?'pad':id)+'.webp'}/>}
+        {id==='popular'?'🏆':<img loading="lazy" decoding="async" alt="" src={'/images/lobby/'+(id==='casino'?'original':id==='more'?'pad':id)+'.webp'}/>}
         {title}
       </Link>)}
     </nav>

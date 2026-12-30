@@ -37,8 +37,7 @@ function buildCatalogue(categories){
     const match=card.provider==='TB_Chess'&&['wingo','aviator'].includes(name)?null:
       id?byId.get(id):existing.find(g=>normalize(g.title)===name||normalize(g.id)===name);
     if(match)used.add(match.id);
-    const localFlight=name==='spribeaviator'||(name==='aviator'&&card.provider!=='TB_Chess');
-    return {id:'catalogue-'+card.cover,category:names[section]||'Game',...match,...card,...(localFlight?{id:'aviator',title:'Aviator',provider:'Maan Win'}:{}),lottery:!!lottery&&!card.provider};
+    return {id:'catalogue-'+card.cover,category:names[section]||'Game',...match,...card,lottery:!!lottery&&!card.provider};
   }
   const groups=Object.fromEntries(Object.entries(catalogue).map(([key,list])=>[key,list.map(c=>mapCard(c,key))]));
   const shelves=Object.entries(names).map(([id,title])=>({id,title,games:groups[id]}));
@@ -56,7 +55,7 @@ function Shelf({section,actions}){
   function move(delta){expand(false);setPage(current+delta)}
   return <section className="lobby-shelf" id={'sec-'+id}>
     <div className="lobby-title">
-      <img src={id==="casino"?"/images/maanwin/casino.webp":asset(['lottery','mini','slots','sports','fishing','pvc'].includes(id)?'icon-'+id:'pad')} alt=""/>
+      <img loading="lazy" decoding="async" src={id==="casino"?"/images/maanwin/casino.webp":asset(['lottery','mini','slots','sports','fishing','pvc'].includes(id)?'icon-'+id:'pad')} alt=""/>
       <h2>{title}</h2>
       {last>0&&<button onClick={()=>expand(!expanded)} aria-expanded={expanded}>{expanded?'Less':'See All'}</button>}
       <button disabled={expanded||!current} onClick={()=>move(-1)} aria-label={'Previous '+title}>‹</button>
@@ -95,11 +94,11 @@ export default function Lobby({group,categories,onNotice,onLottery}){
   return <div className="lobby-content">
     {dialog}
     <div className="lobby-quick">
-      <Link to="/activity?view=daily"><img src={asset('daily')} alt=""/><span>Daily Check in<small>Collect Now →</small></span></Link>
-      <Link to="/activity?view=wheel"><img src={asset('wheel')} alt=""/><span>Deposit Wheel<small>View Wheel →</small></span></Link>
+      <Link to="/activity?view=daily"><img loading="lazy" decoding="async" src={asset('daily')} alt=""/><span>Daily Check in<small>Collect Now →</small></span></Link>
+      <Link to="/activity?view=wheel"><img loading="lazy" decoding="async" src={asset('wheel')} alt=""/><span>Deposit Wheel<small>View Wheel →</small></span></Link>
     </div>
     {popular.length>0&&<section id="sec-popular">
-      <div className="lobby-title major"><img src={asset('fire')} alt=""/><h2>Popular games</h2>
+      <div className="lobby-title major"><img loading="lazy" decoding="async" src={asset('fire')} alt=""/><h2>Popular games</h2>
         <button aria-expanded={all} onClick={()=>setAll(!all)}>{all?'Show Less':'View All'}</button>
       </div>
       <div className={'popular-rail no-scrollbar'+(all?' expanded':'')}>
@@ -111,10 +110,10 @@ export default function Lobby({group,categories,onNotice,onLottery}){
         </GameCard>)}
       </div>
     </section>}
-    <div className="lobby-title major"><img src={asset('pad')} alt=""/><h2>Your Games hub</h2></div>
+    <div className="lobby-title major"><img loading="lazy" decoding="async" src={asset('pad')} alt=""/><h2>Your Games hub</h2></div>
     <div className="lobby-hub">
       {shelves.map(({id,title,games})=><button key={id} onClick={()=>navigate('/games/'+id)}>
-        <img src={asset(id==='casino'?'original':names[id]?id:'pad')} alt=""/>
+        <img loading="lazy" decoding="async" src={asset(id==='casino'?'original':names[id]?id:'pad')} alt=""/>
         <strong>{title}</strong><small>🎮 {games.length}</small>
       </button>)}
     </div>

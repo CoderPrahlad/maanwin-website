@@ -136,3 +136,10 @@
 .avatar-options [aria-pressed=true] {border-color:#74e2ff;background:#303988}
 @media (max-width:355px) {.member-grid .member-row {font-size:12px;padding:10px 6px;gap:4px}.member-row svg {width:20px}.member-grid small {font-size:11px}.member-tiles {font-size:10px}}
 
+
+@media (prefers-reduced-motion: no-preference) {
+  .member-enter { animation: member-enter .18s ease-out }
+  .banner-enter { animation: banner-enter .25s ease-out }
+}
+@keyframes member-enter { from { opacity:.35; transform:translateY(5px) } }
+@keyframes banner-enter { from { opacity:0; transform:translateX(25px) } }

@@ -94,7 +94,7 @@ export default function EarnDetail({title,account,state,open}){
       <button className="earn-entry" onClick={()=>open('Commission Details')}>Commission Details <span>›</span></button>
     </section>}
     {title==='Invitation Rules'&&<div className="earn-rules">
-      <img src="/images/earn/invitation-rules.jpg" alt="Referral system poster showing a six-level team, invitation methods and commission conditions"/>
+      <img loading="lazy" decoding="async" src="/images/earn/invitation-rules.jpg" alt="Referral system poster showing a six-level team, invitation methods and commission conditions"/>
       <p>Current reward: ₹15 per eligible direct referral. The six-level plan and deposit commissions in the poster are inactive.</p>
     </div>}
   </div>;
@@ -113,7 +113,7 @@ function AgentPartner({account,state,open}){
     <div className="partner-top">
       <header><Link to="/promotion" aria-label="Back to Earn"/>Agent Partner
         <button aria-label="Commission history" onClick={()=>open('Commission Details')}>
-          <img src="/images/earn/history.svg" alt=""/>
+          <img loading="lazy" decoding="async" src="/images/earn/history.svg" alt=""/>
         </button>
       </header>
       <div className="partner-intro">Invite 1 friend, earn <b>₹15.00</b></div>
@@ -125,10 +125,10 @@ function AgentPartner({account,state,open}){
     <Loading state={account}/>
     <button disabled={!code} className="earn-invite" onClick={()=>open('Invitation link')}>INVITE FRIENDS TO GET MONEY</button>
     <div className="partner-body">
-      <h2><img src="/images/earn/1.svg" alt=""/>Invite Code</h2>
+      <h2><img loading="lazy" decoding="async" src="/images/earn/1.svg" alt=""/>Invite Code</h2>
       {code?<Copy className="partner-copy" text={code}><span>{code}</span></Copy>:<p>Invite code unavailable</p>}
       <section>
-        <h2><img src="/images/earn/rules.svg" alt=""/>Rules</h2>
+        <h2><img loading="lazy" decoding="async" src="/images/earn/rules.svg" alt=""/>Rules</h2>
         <p>Eligible direct referrals earn ₹15 each. Effect counts rewarded invites.</p>
         <h3>7-day bonus plan · Inactive</h3>
         <p>These first deposit and turnover levels are for reference only.</p>
