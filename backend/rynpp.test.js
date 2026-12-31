@@ -1,0 +1,77 @@
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const ryn=require('./services/rynpp');
+const pool=require('./config/db');
+const order='MWD'+'a'.repeat(32);
+const token='fake-token-for-tests';
+const result={status:'COMPLETED',result:{orderId:order,txnStatus:'COMPLETED',status:'SUCCESS',amount:'250.00',utr:'123456789012'}};
+
+function fixture(t){
+  const old=process.env;
+  process.env={...old,NODE_ENV:'production',REAL_MONEY_ENABLED:'true',
+    APPROVED_LIVE_PAYMENT_PROVIDER:'rynpp',RYNPP_USER_TOKEN:token};
+  t.after(()=>{process.env=old;});
+  const state={balance:0,entries:0,deposit:'pending'};
+  const query=async(sql,args)=>{
+    if(sql.includes('FROM users'))return [[{mobile:'9876543210'}]];
+    if(sql.startsWith('INSERT INTO deposits'))return [];
+    if(sql.includes('FROM payment_providers'))return [[{id:1}]];
+    if(sql.includes('FROM manual_payment_requests') || sql.includes('FROM wallet_ledger'))return [[]];
+    if(sql.includes('FROM wallets'))return [[{id:1,balance:state.balance}]];
+    if(sql.includes('FROM deposits'))return [[{id:1,user_id:3,provider_id:1,order_id:order,status:state.deposit,amount:'250.00'}]];
+    if(sql.startsWith('UPDATE wallets'))state.balance=args[0];
+    else if(sql.startsWith('INSERT INTO wallet_ledger'))state.entries++;
+    else if(sql.startsWith('UPDATE deposits'))state.deposit='success';
+    else throw Error(sql);
+  };
+  t.mock.method(pool,'query',query);
+  t.mock.method(pool,'getConnection',async()=>({query,beginTransaction(){},commit(){},rollback(){},release(){}}));
+  return state;
+}
+
+test('pending, wrong order and wrong amount cannot confirm a deposit',()=>{
+  assert.equal(ryn.proof({status:'PENDING'},{}),null);
+  assert.throws(()=>ryn.proof(result,{order_id:order,amount:200}),/mismatch/);
+  assert.throws(()=>ryn.proof(result,{order_id:'another',amount:250}),/mismatch/);
+});
+
+test('deposit verification uses authenticated lookup, enforces ownership and credits once',async t=>{
+  const state=fixture(t);
+  const lookup=t.mock.method(global,'fetch',async(url,options)=>{
+    assert.equal(url,'https://www.rynpp.com/api/check_order');
+    assert.equal(options.body.get('order_id'),order);
+    assert.equal(options.body.get('user_token'),token);
+    return {ok:true,json:async()=>result};
+  });
+  await assert.rejects(ryn.verify(order,4),/not found/);
+  assert.equal(await ryn.verify(order,3),'success');
+  assert.equal(await ryn.verify(order),'success');
+  assert.equal(lookup.mock.callCount(),1);
+  assert.equal(state.balance,250);
+  assert.equal(state.entries,1);
+});
+
+
+test('checkout supplies the deposit callback automatically',async t=>{
+  fixture(t);
+  const send=t.mock.method(global,'fetch',async(url,{body})=>{
+    assert.equal(url,'https://www.rynpp.com/api/create-order');
+    assert.equal(body.get('redirect_url'),'https://maanwin-1.onrender.com/api/payments/rynpp/callback');
+    return {ok:true,json:async()=>({status:true,data:{orderId:body.get('order_id'),amount:'250.00',payment_url:'https://www.rynpp.com/pay/test'}})};
+  });
+  assert.equal((await ryn.create(3,250)).url,'https://www.rynpp.com/pay/test');
+  assert.equal(send.mock.callCount(),1);
+});
+
+test('admin cannot trigger a gateway withdrawal even with a stale feature flag',async t=>{
+  fixture(t);
+  process.env.RYNPP_PAYOUTS_ENABLED='true';
+  const send=t.mock.method(global,'fetch',async()=>{throw Error('Unexpected network request');});
+  const next=(_req,_res,done)=>done();
+  const router=require('./src/routes/paymentReviews')(next,()=>next);
+  const handler=router.stack.find(layer=>layer.route.path==='/withdrawals/:id').route.stack.at(-1).handle;
+  let status;
+  await handler({params:{id:'1'},body:{action:'rynpp'}},{status(code){status=code;return this;},json(){}},err=>{throw err});
+  assert.equal(status,400);
+  assert.equal(send.mock.callCount(),0);
+});

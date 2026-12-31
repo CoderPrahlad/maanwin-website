@@ -10,6 +10,18 @@ const router = express.Router();
 const safe = fn => (req, res, next) =>
   Promise.resolve(fn(req, res, next)).catch(next);
 
+const ryn = require('../../services/rynpp');
+const { wrap } = require('../../services/club');
+const parseForm = express.urlencoded({extended:false,limit:'8kb'});
+router.post('/rynpp/callback',parseForm,wrap(async(req,res)=>{
+  const status=await ryn.verify(req.body?.order_id);
+  res.status(status==='pending'?503:200).json({status});
+}));
+router.get('/rynpp/callback',wrap(async(req,res)=>{
+  if (req.query.order_id) await ryn.verify(req.query.order_id);
+  res.redirect(303,'/wallet');
+}));
+
 router.use(requireAuth);
 router.use((req,res,next)=>{
   if(req.user.viewer && req.method!=='GET') {
@@ -23,6 +35,14 @@ router.use((req, res, next) => {
   next();
 });
 
+router.post('/rynpp/orders',require('express-rate-limit')({
+  windowMs:60000,max:5,keyGenerator:req=>String(req.user.sub)
+}),wrap(async(req,res)=>{
+  res.json(await ryn.create(req.user.sub,req.body?.amount));
+}));
+router.post('/rynpp/verify',wrap(async(req,res)=>{
+  res.json({status:await ryn.verify(req.body?.order,req.user.sub)});
+}));
 router.post('/trc20',require('./usdtPreview').submit);
 router.get('/trc20',require('./usdtPreview').member);
 
@@ -42,6 +62,7 @@ const paymentSchema = Joi.object({
 
 router.get('/settings', safe(async (req, res) => {
   if(req.user.viewer) return res.json({enabled:false,demo:true,message:'Demo coins only. Payments are unavailable.'});
+  const rynpp=Boolean(await ryn.provider());
   if (!await manualPaymentsReady(pool)) return res.json({ enabled: false, message: 'Payment verification is unavailable.' });
   const [[settings]] = await pool.query(
     `SELECT
@@ -60,7 +81,7 @@ router.get('/settings', safe(async (req, res) => {
   if (!settings || !settings.is_enabled) {
     return res.json({
       enabled: false,
-      message: 'Payments are currently unavailable.'
+      rynpp, message: 'Manual payments are currently unavailable.'
     });
   }
 
@@ -78,6 +99,7 @@ router.get('/settings', safe(async (req, res) => {
 
   res.json({
     enabled: true,
+    rynpp,
     upi_id: upiId,
     upi_name: upiName,
     upi_url: upiUrl,
@@ -191,9 +213,17 @@ router.get('/requests', safe(async (req, res) => {
     [req.user.sub]
   );
 
-  res.json({
-    requests: rows
-  });
+  if (!req.user.viewer && process.env.APPROVED_LIVE_PAYMENT_PROVIDER==='rynpp') {
+    const [orders]=await pool.query(
+      `SELECT d.order_id id, d.amount, d.gateway_txn_id utr, 'rynpp' gateway,
+        IF(d.status='success','approved',d.status) status,d.created_at,
+        IF(d.status='success',d.updated_at,NULL) reviewed_at
+       FROM deposits d JOIN payment_providers p ON p.id=d.provider_id
+       WHERE p.code='rynpp' AND d.user_id=? ORDER BY d.created_at DESC LIMIT 100`,[req.user.sub]);
+    rows.push(...orders);
+    rows.sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));
+  }
+  res.json({requests:rows.slice(0,100)});
 }));
 
 router.get('/requests/:id', safe(async (req, res) => {

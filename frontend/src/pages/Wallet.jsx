@@ -300,6 +300,35 @@ function Status({ status }) {
   );
 }
 
+function RynPay({amount,refresh,order}) {
+  const [busy,setBusy]=useState(false);
+  const [message,setMessage]=useState('');
+  async function pay(check){
+    if(busy)return;
+    setBusy(true);
+    setMessage('');
+    try{
+      if(check){
+        const {data}=await client.post('/payments/rynpp/verify',{order});
+        if(data.status==='success'){
+          refresh();
+          setMessage('Payment confirmed. Balance updated.');
+        } else setMessage('Payment status: '+data.status);
+      }else{
+        const {data}=await client.post('/payments/rynpp/orders',{amount});
+        window.location.assign(data.url);
+      }
+    }catch(error){setMessage(error.response?.data?.error || 'Unable to contact RynPay. Check payment status before retrying.');}
+    finally{setBusy(false);}
+  }
+  const disabled=busy||!isValidAmount(amount);
+  return <div style={{order:5}}>
+    <button type="button" style={{width:'100%',padding:12,borderRadius:8,background:'#ff7816',color:'white',opacity:disabled?0.55:1}} disabled={disabled} onClick={()=>pay(false)}>Pay with RynPay</button>
+    {order&&<button type="button" disabled={busy} onClick={()=>pay(true)}>Check last RynPay payment</button>}
+    {message&&<p role="status">{message}</p>}
+  </div>;
+}
+
 export default function Wallet() {
   const [params] = useSearchParams();
   const navigate = useNavigate();
@@ -548,7 +577,7 @@ export default function Wallet() {
               lineHeight: 1.8,
               overflowWrap: 'anywhere'
             }}>
-              <div>{item.usdt ? item.usdt+' USDT · TRC20' : activeChannelObj.name+' · INR'}</div>
+              <div>{item.gateway ? 'RynPay · INR' : item.usdt ? item.usdt+' USDT · TRC20' : activeChannelObj.name+' · INR'}</div>
               <div>{item.usdt ? 'TxID' : 'UTR'}: {item.utr}</div>
               <div>Order number: #{item.id}</div>
               <div>
@@ -947,6 +976,8 @@ export default function Wallet() {
           {amount && !isValidAmount(amount) && (
             <p role="alert">Enter ₹200 to ₹50,000 with up to two decimals.</p>
           )}
+          {!isDemo&&settings?.rynpp&&<RynPay amount={amount} refresh={load}
+            order={requests.find(item=>item.gateway==='rynpp'&&item.status==='pending')?.id}/>}
         </section>
 
         </>}
