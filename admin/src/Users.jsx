@@ -260,7 +260,8 @@ function Members({owner,superAdmin,readOnly,can,records,report,focus}){
   const [page,setPage]=useState(1),[q,search]=useState(''),[status,filter]=useState(['active','blocked','pending','approved','rejected'].includes(focus)?focus:'all');
   const [selected,open]=useState(null),[notice,say]=useState(''),[busy,wait]=useState(false);
   const [passwordUser,setPasswordUser]=useState(null);
-  const path=records?'/deposits?q=':'/users?search=';
+  const [source,setSource]=useState('all');
+  const path=records?'/deposits?source='+source+'&q=':'/users?search=';
   const state=useApi(path+encodeURIComponent(q)+'&page='+page+'&status='+status,records?15000:0);
   const detail=useApi(selected?'/operations/members/'+selected:null);
   const original=state.data?.[records?'deposits':'users'];
@@ -290,7 +291,10 @@ function Members({owner,superAdmin,readOnly,can,records,report,focus}){
   }
   return <section className="surface">
     <form className="dash-tools" onSubmit={e=>{e.preventDefault();search(e.target.elements.term.value.trim());setPage(1);}}>
-      <input name="term" placeholder={records?'UID, UTR or TxID':'UID, mobile or nickname'}/><button>Search</button>
+      <input name="term" placeholder={records?'UID, order ID, UTR or TxID':'UID, mobile or nickname'}/><button>Search</button>
+      {records&&<select aria-label="Payment source" value={source} onChange={e=>{setSource(e.target.value);setPage(1);filter('all');}}>
+        <option value="all">All deposits</option><option value="rynpp">RynPay</option><option value="manual">Manual</option>
+      </select>}
       <select aria-label="Status" value={status} onChange={e=>{filter(e.target.value);setPage(1);}}>
         {(records?['all','pending','approved','rejected']:['all','active','blocked']).map(s=><option key={s}>{s}</option>)}
       </select>
@@ -525,7 +529,7 @@ export default function Users({admin,onLogout}){
           page==='Users'?<Members superAdmin={superAdmin} owner={owner} readOnly={readOnly} focus={focus} can={visibleToUser}/>:page==='Lottery demos'?<Lottery owner={owner} readOnly={readOnly}/>:
           page==='Android APK'?<Apk readOnly={readOnly}/>:page==='Site logo'?<HomeArt logo readOnly={readOnly}/>:page==='Splash screen'?<HomeArt splash readOnly={readOnly}/>:page==='Withdrawal Requests'?<Withdrawals readOnly={readOnly} manage={visibleToUser('withdrawals.manage')}/>:
           page==='Theme Control'?<ThemeControl readOnly={readOnly || !can('site.manage')}/>:
-          page==='Verification settings'?<PaymentSettings readOnly={readOnly}/>:['Payment records','Transaction reports'].includes(page)?<Members readOnly={readOnly} focus={focus} can={visibleToUser} records report={page!=='Payment records'}/>:
+          page==='Verification settings'?<PaymentSettings readOnly={readOnly}/>:['Payment records','Transaction reports'].includes(page)?<Members key={page+':'+focus} readOnly={readOnly} focus={focus} can={visibleToUser} records report={page!=='Payment records'}/>:
           ['Customer Service','Users Feedback','Live Chat','Telegram','Go to Website'].includes(page)
             ?<Support page={page} readOnly={readOnly || (!can('users.manage') && (!can('support.manage') || ['Telegram','Go to Website'].includes(page)))} websiteUrl={import.meta.env.VITE_KHELV_WEBSITE_URL||''} telegramUrl={import.meta.env.VITE_KHELV_TELEGRAM_URL||''}/>
             :['Administrators','Roles & permissions'].includes(page)

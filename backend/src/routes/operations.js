@@ -1,5 +1,6 @@
 const {isFullAdmin,isSuperAdmin,superAdminOnly}=require('../../services/adminAccess');
 const newPasswordSchema = require('../../services/newPassword');
+const depositRecords = require('../../services/depositRecords');
 const express=require('express');
 const bcrypt=require('bcryptjs');
 const Joi=require('joi');
@@ -25,14 +26,14 @@ module.exports=can=>{
     const [catalog]=await query(`SELECT COUNT(*) games,COALESCE(SUM(g.status='active' AND c.is_active AND p.status='active' AND p.mode='sandbox' AND p.code='internal'),0) enabled
       FROM games g JOIN game_categories c ON c.id=g.category_id JOIN game_providers p ON p.id=g.provider_id`);
     const [records]=await query(`SELECT COALESCE(SUM(status='approved'),0) approved,COALESCE(SUM(status='pending'),0) pending,
-      COALESCE(SUM(status='rejected'),0) rejected FROM manual_payment_requests`);
+      COALESCE(SUM(status='rejected'),0) rejected FROM ${depositRecords} p`);
     const [support]=await query(`SELECT COUNT(*) tickets FROM audit_logs t WHERE t.action='club.support' AND NOT EXISTS
       (SELECT 1 FROM audit_logs r WHERE r.action='ticket.reply' AND r.entity_id=t.id)`);
     const [providers]=await query("SELECT COUNT(*) connected FROM game_providers WHERE mode='sandbox' AND status='active' AND code='internal' AND last_health_at IS NOT NULL");
     const timeline=await query(`SELECT DATE_FORMAT(CONVERT_TZ(created_at,'+00:00','+05:30'),'%Y-%m-%d') day,COUNT(*) registrations FROM users
       WHERE created_at>=? GROUP BY day ORDER BY day`,[since]);
     const payments=await query(`SELECT DATE_FORMAT(CONVERT_TZ(created_at,'+00:00','+05:30'),'%Y-%m-%d') day,COUNT(*) records,SUM(status='approved') verified
-      FROM manual_payment_requests WHERE created_at>=? GROUP BY day ORDER BY day`,[since]);
+      FROM ${depositRecords} p WHERE created_at>=? GROUP BY day ORDER BY day`,[since]);
     const recent=await require('./recentActivity')(since);
     const jobs=await query('SELECT name,status,last_run,last_success,error_code,failures FROM club_jobs');
 
@@ -53,7 +54,9 @@ module.exports=can=>{
     const predictions=await query('SELECT game,submitted_at,closes_at,choice,correct FROM demo_picks WHERE user_id=? ORDER BY id DESC LIMIT 50',[uid]);
     const tickets=await query("SELECT id,created_at FROM audit_logs WHERE action='club.support' AND actor_id=? ORDER BY id DESC LIMIT 30",[uid]);
     const records=req.permissions.some(p=>p==='*'||p==='records.view')?
-      await query('SELECT id,amount,status,created_at FROM manual_payment_requests WHERE user_id=? ORDER BY id DESC LIMIT 100',[uid]):undefined;
+      await query(`SELECT COALESCE(order_id,CAST(id AS CHAR)) id,amount,status,created_at,
+        IF(order_id IS NULL,'Manual','RynPay') source FROM ${depositRecords} p
+        WHERE user_id=? ORDER BY created_at DESC,p.id DESC LIMIT 100`,[uid]):undefined;
     res.json({profile,logins,practice,predictions,tickets,records});
   }));
   router.post('/members/:id/password',superAdminOnly,wrap(async(req,res)=>{
