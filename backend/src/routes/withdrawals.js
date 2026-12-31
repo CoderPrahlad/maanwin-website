@@ -6,7 +6,7 @@ const { requireAuth } = require('../middleware/auth');
 const { postToLedger } = require('../../services/ledger');
 const { transaction } = require('../../services/club');
 const accountHistory = require('./accountHistory');
-const { manualPaymentsReady } = require('../../services/paymentPolicy');
+const { manualWithdrawalsReady } = require('../../services/paymentPolicy');
 
 const {validAddress}=require('./usdtPreview');
 const router = express.Router();
@@ -96,7 +96,7 @@ router.get('/', safe(async (req, res) => {
 router.post('/', safe(async (req, res) => {
   await ensureTable();
 
-  if (!await manualPaymentsReady(pool)) return res.status(503).json({error: 'Withdrawals are unavailable.'});
+  if (!await manualWithdrawalsReady(pool)) return res.status(503).json({error: 'Withdrawals are unavailable.'});
   const { error, value } = withdrawSchema.validate(req.body, {
     abortEarly: false,
     stripUnknown: true,

@@ -63,7 +63,7 @@ const paymentSchema = Joi.object({
 router.get('/settings', safe(async (req, res) => {
   if(req.user.viewer) return res.json({enabled:false,demo:true,message:'Demo coins only. Payments are unavailable.'});
   const rynpp=Boolean(await ryn.provider());
-  if (!await manualPaymentsReady(pool)) return res.json({ enabled: false, message: 'Payment verification is unavailable.' });
+  if (!await manualPaymentsReady(pool)) return res.json({ enabled: false, rynpp, message: 'Manual payment verification is unavailable.' });
   const [[settings]] = await pool.query(
     `SELECT
        upi_id,

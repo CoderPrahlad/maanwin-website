@@ -300,7 +300,7 @@ function Status({ status }) {
   );
 }
 
-function RynPay({amount,refresh,order}) {
+function RynPay({amount,refresh,order,enabled}) {
   const [busy,setBusy]=useState(false);
   const [message,setMessage]=useState('');
   async function pay(check){
@@ -322,8 +322,9 @@ function RynPay({amount,refresh,order}) {
     finally{setBusy(false);}
   }
   const disabled=busy||!isValidAmount(amount);
+  if(!enabled&&!order&&!message)return null;
   return <div style={{order:5}}>
-    <button type="button" style={{width:'100%',padding:12,borderRadius:8,background:'#ff7816',color:'white',opacity:disabled?0.55:1}} disabled={disabled} onClick={()=>pay(false)}>Pay with RynPay</button>
+    {enabled&&<button type="button" style={{width:'100%',padding:12,borderRadius:8,background:'#ff7816',color:'white',opacity:disabled?0.55:1}} disabled={disabled} onClick={()=>pay(false)}>Pay with RynPay</button>}
     {order&&<button type="button" disabled={busy} onClick={()=>pay(true)}>Check last RynPay payment</button>}
     {message&&<p role="status">{message}</p>}
   </div>;
@@ -976,7 +977,7 @@ export default function Wallet() {
           {amount && !isValidAmount(amount) && (
             <p role="alert">Enter ₹200 to ₹50,000 with up to two decimals.</p>
           )}
-          {!isDemo&&settings?.rynpp&&<RynPay amount={amount} refresh={load}
+          {!isDemo&&<RynPay enabled={settings?.rynpp} amount={amount} refresh={load}
             order={requests.find(item=>item.gateway==='rynpp'&&item.status==='pending')?.id}/>}
         </section>
 

@@ -9,13 +9,21 @@ const result={status:'COMPLETED',result:{orderId:order,txnStatus:'COMPLETED',sta
 function fixture(t){
   const old=process.env;
   process.env={...old,NODE_ENV:'production',REAL_MONEY_ENABLED:'true',
-    APPROVED_LIVE_PAYMENT_PROVIDER:'rynpp',RYNPP_USER_TOKEN:token};
+    APPROVED_LIVE_PAYMENT_PROVIDER:'rynpp',PUBLIC_SITE_URL:'https://shop.example',
+    PROVIDER_KEY_BASE64:require('node:crypto').randomBytes(32).toString('base64')};
   t.after(()=>{process.env=old;});
   const state={balance:0,entries:0,deposit:'pending'};
+  state.provider={id:1,mode:'live',status:'active',credentials_enc:require('./providers/sandbox').encrypt(token,'rynpp')};
   const query=async(sql,args)=>{
     if(sql.includes('FROM users'))return [[{mobile:'9876543210'}]];
     if(sql.startsWith('INSERT INTO deposits'))return [];
-    if(sql.includes('FROM payment_providers'))return [[{id:1}]];
+    if(sql.includes('FROM payment_providers'))return [[state.provider]];
+    if(sql.startsWith('INSERT INTO payment_providers')){
+      state.provider={id:1,mode:'live',status:args[0],credentials_enc:args[1]};
+      return [];
+    }
+    if(sql.startsWith('UPDATE payment_providers')){state.provider.status=args[0];return [];}
+    if(sql.startsWith('INSERT INTO audit_logs')){state.audit=args;return [];}
     if(sql.includes('FROM manual_payment_requests') || sql.includes('FROM wallet_ledger'))return [[]];
     if(sql.includes('FROM wallets'))return [[{id:1,balance:state.balance}]];
     if(sql.includes('FROM deposits'))return [[{id:1,user_id:3,provider_id:1,order_id:order,status:state.deposit,amount:'250.00'}]];
@@ -56,11 +64,53 @@ test('checkout supplies the deposit callback automatically',async t=>{
   fixture(t);
   const send=t.mock.method(global,'fetch',async(url,{body})=>{
     assert.equal(url,'https://www.rynpp.com/api/create-order');
-    assert.equal(body.get('redirect_url'),'https://maanwin-1.onrender.com/api/payments/rynpp/callback');
+    assert.equal(body.get('redirect_url'),'https://shop.example/api/payments/rynpp/callback');
     return {ok:true,json:async()=>({status:true,data:{orderId:body.get('order_id'),amount:'250.00',payment_url:'https://www.rynpp.com/pay/test'}})};
   });
   assert.equal((await ryn.create(3,250)).url,'https://www.rynpp.com/pay/test');
   assert.equal(send.mock.callCount(),1);
+});
+
+test('admin can set, disable and rotate a key without exposing it or losing pending verification',async t=>{
+  const state=fixture(t);
+  const settings=require('./services/rynppSettings');
+  state.provider=null;
+  await assert.rejects(settings.save(1,{enabled:true}),/API key/);
+  const view=await settings.save(1,{enabled:true,token});
+  assert.equal(view.active,true);
+  assert.ok(!JSON.stringify([state.provider,state.audit,view]).includes(token));
+  await settings.save(1,{enabled:false});
+  await assert.rejects(ryn.create(3,250),/unavailable/);
+  assert.equal((await settings.gateway(pool,true)).token,token);
+  await settings.save(1,{enabled:true,token:'replacement-test-token'});
+  assert.equal((await settings.gateway(pool)).token,'replacement-test-token');
+  process.env.PROVIDER_KEY_BASE64='';
+  assert.equal(await ryn.provider(),undefined);
+});
+
+test('read-only users and agents cannot change RynPay settings',async t=>{
+  fixture(t);
+  const router=require('./src/routes/paymentSettings')();
+  for(const admin of [{role:'admin',readOnly:true},{role:'agent'}]){
+    let status;
+    router.handle({method:'PUT',url:'/rynpp',admin},{status(n){status=n;return this;},json(){}},()=>{});
+    assert.equal(status,403);
+  }
+});
+
+test('manual withdrawals require opt-in and stay independent of deposit switches',async t=>{
+  const state=fixture(t);
+  const {manualPaymentsReady,manualWithdrawalsReady}=require('./services/paymentPolicy');
+  const db={query:async()=>[[{is_enabled:0}]]};
+  process.env.MANUAL_PAYMENTS_ENABLED='false';
+  assert.equal(await manualWithdrawalsReady(db),false);
+  assert.equal(await manualPaymentsReady(db),false);
+  process.env.MANUAL_PAYMENTS_ENABLED='true';
+  state.provider.status='inactive';
+  assert.equal(await manualWithdrawalsReady(db),true);
+  assert.equal(await manualPaymentsReady(db),false);
+  process.env.REAL_MONEY_ENABLED='false';
+  assert.equal(await manualWithdrawalsReady(db),false);
 });
 
 test('admin cannot trigger a gateway withdrawal even with a stale feature flag',async t=>{

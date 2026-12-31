@@ -1,9 +1,8 @@
 const crypto = require('node:crypto');
 const { transaction, reject } = require('./club');
 const { postToLedger } = require('./ledger');
-const { productionReady, providerPolicy } = require('./paymentPolicy');
+const {gateway,callbackURL} = require('./rynppSettings');
 const pool = require('../config/db');
-const base = 'https://maanwin-1.onrender.com/api/payments/rynpp/';
 const id = prefix => prefix + crypto.randomBytes(16).toString('hex');
 const money = value => {
   if (!['number','string'].includes(typeof value) || !/^\d{1,8}(\.\d{1,2})?$/.test(String(value))) return null;
@@ -11,14 +10,12 @@ const money = value => {
 };
 
 async function provider(db=pool) {
-  if (providerPolicy()?.code !== 'rynpp' || !process.env.RYNPP_USER_TOKEN?.trim() || !await productionReady(db)) return null;
-  const [[row]] = await db.query("SELECT id FROM payment_providers WHERE code='rynpp' AND mode='live' AND status='active'");
-  return row?.id;
+  return (await gateway(db))?.id;
 }
 
-async function send(path, fields) {
+async function send(path, fields, token) {
   try {
-    const payload={...fields,user_token:process.env.RYNPP_USER_TOKEN};
+    const payload={...fields,user_token:token};
     if (!['create-order','check_order'].includes(path)) reject(400,'Unsupported deposit operation.');
     const response = await fetch('https://www.rynpp.com/api/'+path, {
       method:'POST', redirect:'error', signal:AbortSignal.timeout(12000),
@@ -32,15 +29,16 @@ async function send(path, fields) {
 async function create(user, amount) {
   const cents=money(amount);
   if (!cents || cents<20000 || cents>5000000) reject(400,'Invalid deposit amount.');
-  const providerId=await provider();
-  if (!providerId) reject(503,'RynPay unavailable.');
+  const account=await gateway(pool);
+  if (!account) reject(503,'RynPay unavailable.');
+  const providerId=account.id;
   const [[member]]=await pool.query('SELECT mobile FROM users WHERE id=?',[user]);
   if (!/^[6-9]\d{9}$/.test(member?.mobile)) reject(400,'A valid mobile number is required.');
   const order=id('MWD');
   const value=(cents/100).toFixed(2);
   await pool.query("INSERT INTO deposits (order_id,user_id,provider_id,amount,status) VALUES (?,?,?,?,'pending')",
     [order,user,providerId,value]);
-  const result=await send('create-order',{order_id:order,customer_mobile:member.mobile,amount:value,redirect_url:base+'callback'});
+  const result=await send('create-order',{order_id:order,customer_mobile:member.mobile,amount:value,redirect_url:callbackURL()},account.token);
   const data=result?.data;
   if (result?.status!==true || data?.orderId!==order || (data.amount!=='' && money(data.amount)!==cents) ||
       typeof data.payment_url!=='string' ||
@@ -58,12 +56,13 @@ function proof(result, row) {
 
 async function verify(order,user) {
   if (typeof order!=='string' || !/^MWD[a-f0-9]{32}$/.test(order)) reject(400,'Invalid order.');
-  const pid=await provider();
-  if (!pid) reject(503,'RynPay unavailable.');
+  const account=await gateway(pool,true);
+  if (!account) reject(503,'RynPay unavailable.');
+  const pid=account.id;
   const [[row]]=await pool.query('SELECT * FROM deposits WHERE order_id=? AND provider_id=?',[order,pid]);
   if (!row || (user!=null && String(row.user_id)!==String(user))) reject(404,'Order not found.');
   if (row.status!=='pending') return row.status;
-  const utr=proof(await send('check_order',{order_id:order}),row);
+  const utr=proof(await send('check_order',{order_id:order},account.token),row);
   if (!utr) return 'pending';
   return transaction(async db=>{
     const [[manual]]=await db.query('SELECT status FROM manual_payment_requests WHERE utr=? FOR UPDATE',[utr]);

@@ -4,10 +4,10 @@ This integration is disabled by default. Use a new merchant token after revoking
 
 ## Server setup
 
-1. Use the existing Maanwin MySQL schema with InnoDB and the unique deposits index on provider_id and gateway_txn_id. Keep the existing PROVIDER_KEY_BASE64 encryption key. Set RYNPP_USER_TOKEN in the backend secret environment.
-2. From backend, run `node scripts/configure-rynpp.js` against the intended database. It stores encrypted copies of the API and callback token. A new provider starts inactive. Repeat on rotation. Runtime requests use the environment token.
-3. After the project's provider review and authorization, activate the rynpp live row in payment_providers. Production also requires NODE_ENV=production, APPROVED_LIVE_PAYMENT_PROVIDER=rynpp and REAL_MONEY_ENABLED=true. These settings affect other payment features too.
-4. Deploy the updated backend, frontend and admin together. Leave the RynPay profile payout callback blank. Each deposit sends `https://maanwin-1.onrender.com/api/payments/rynpp/callback` as redirect_url. Do not enter the deposit URL in the payout field.
+1. Give each site a separate MySQL database and a separate 32-byte base64 PROVIDER_KEY_BASE64. Keep the existing encryption key when updating a site. Use InnoDB and the unique deposits index on provider_id and gateway_txn_id.
+2. Set PUBLIC_SITE_URL to the site's HTTPS origin or use Render's automatic RENDER_EXTERNAL_URL. After provider approval set NODE_ENV=production, APPROVED_LIVE_PAYMENT_PROVIDER=rynpp and REAL_MONEY_ENABLED=true. Manual withdrawals require MANUAL_PAYMENTS_ENABLED=true.
+3. Deploy the updated backend, frontend and admin together. Open Records → Verification settings → RynPay. Enter the rotated merchant API key, enable checkout and save. Leave the key blank during subsequent changes to keep it. Runtime requests read the encrypted database credential. No RYNPP_USER_TOKEN is required.
+4. Keep the RynPay payout callback blank. The backend sends the displayed deposit callback with every order. Switching off checkout preserves pending verification. Saving verifies local configuration only. Verify merchant acceptance separately.
 
 ## Verification and recovery
 

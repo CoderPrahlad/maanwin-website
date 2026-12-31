@@ -615,6 +615,71 @@ function UsdtSettings({ readOnly, onAddressChange }) {
   );
 }
 
+function RynPaySettings({readOnly}) {
+  const [state,setState]=useState(null);
+  const [enabled,setEnabled]=useState(false);
+  const [busy,setBusy]=useState(false);
+  const [notice,setNotice]=useState('');
+  function display(data){
+    setState(data);
+    setEnabled(data.enabled);
+  }
+  async function load(){
+    setBusy(true);
+    setNotice('');
+    try { display(await api('/payment-settings/rynpp')); }
+    catch(e){setNotice(e.message);}
+    finally {setBusy(false);}
+  }
+  useEffect(()=>{load();},[]);
+  async function save(event){
+    event.preventDefault();
+    if(readOnly||busy)return;
+    const input=event.currentTarget.elements.token;
+    const token=input.value.trim();
+    if(token && state.saved && !window.confirm('Replace the saved RynPay key? Use the same merchant account for pending deposits.'))return;
+    setBusy(true);
+    setNotice('');
+    try {
+      const data=await api('/payment-settings/rynpp',{method:'PUT',body:{enabled,...(token?{token}:{})}});
+      display(data);
+      setNotice(data.active?'RynPay deposits enabled.':'Saved. New RynPay deposits are off.');
+    } catch(e){setNotice(e.message);}
+    finally {input.value='';setBusy(false);}
+  }
+  return <div className="ps-card" style={{marginBottom:20}}>
+    <div className="ps-card-header">
+      <div className="ps-card-icon">{icons.wallet}</div>
+      <div className="ps-card-heading">
+        <h3>RynPay · INR deposits</h3>
+        <p>Withdrawals stay manual. Pending deposits can still be verified when checkout is off.</p>
+      </div>
+      <span className={'ps-badge '+(state?.active?'':'off')}>{!state?'Unavailable':state.active?'● ON':'OFF'}</span>
+    </div>
+    {state&&<form onSubmit={save}>
+      <p style={{overflowWrap:'anywhere'}}>Deposit callback · {state.callback||'Set an HTTPS PUBLIC_SITE_URL on the server.'}</p>
+      {!state.approved&&<p role="alert">Production requires REAL_MONEY_ENABLED=true and APPROVED_LIVE_PAYMENT_PROVIDER=rynpp.</p>}
+      {!state.encryption&&<p role="alert">Configure PROVIDER_KEY_BASE64 on the server.</p>}
+      {state.saved&&!state.readable&&<p role="alert">Saved key cannot be read. Check the server encryption key.</p>}
+      {!readOnly&&<>
+        <label className="ps-field">Merchant API key
+          <input className="ps-input" name="token" type="password" autoComplete="new-password" disabled={busy}
+            placeholder={state.saved?'Saved · leave blank to keep current key':'Paste your RynPay API key'}
+            minLength={16} maxLength={256} required={enabled&&!state.readable}/>
+        </label>
+        <label className="ps-switch-row">
+          <div><strong>Enable RynPay deposits</strong><small>Save to apply changes.</small></div>
+          <span className="ps-switch"><input aria-label="Enable RynPay deposits" type="checkbox" checked={enabled}
+            disabled={busy} onChange={e=>setEnabled(e.target.checked)}/><span/></span>
+        </label>
+        <div className="ps-actions"><button className="ps-button" disabled={busy}>Save RynPay settings</button></div>
+      </>}
+    </form>}
+    {notice&&<p role="status">{notice}</p>}
+    {!state&&!busy&&<button className="ps-button secondary" onClick={load}>Retry</button>}
+  </div>;
+}
+
 export default function PaymentSettings({ readOnly = false }) {
   const [form, setForm] = useState(initial);
   const [qr, setQr] = useState('');
@@ -724,6 +789,7 @@ export default function PaymentSettings({ readOnly = false }) {
         </div>
       )}
 
+      <RynPaySettings readOnly={readOnly}/>
       <div className="ps-stats">
         <div className="ps-stat">
           <div className="ps-stat-icon">

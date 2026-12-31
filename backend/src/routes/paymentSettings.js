@@ -28,6 +28,21 @@ module.exports = function paymentSettingsRouter(
     next();
   });
 
+  const ryn = require('../../services/rynppSettings');
+  const {wrap,validate}=require('../../services/club');
+  router.get('/rynpp',wrap(async(req,res)=>{
+    res.set('Cache-Control','no-store').json(await ryn.settings(pool));
+  }));
+  router.put('/rynpp',wrap(async(req,res)=>{
+    if (req.admin.readOnly) return res.sendStatus(403);
+    const input=validate(Joi.object({
+      enabled:Joi.boolean().strict().required(),
+      token:Joi.string().trim().pattern(/^[a-zA-Z0-9_.-]{16,256}$/)
+        .messages({'string.pattern.base':'Enter a valid RynPay API key.'})
+    }),req.body);
+    res.set('Cache-Control','no-store').json(await ryn.save(req.admin.id,input));
+  }));
+
   const schema = Joi.object({
     upi_id: Joi.string().trim().max(150).allow('').required(),
     upi_name: Joi.string().trim().max(150).allow('').required(),
