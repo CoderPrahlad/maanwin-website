@@ -26,7 +26,7 @@ function fixture(t){
     if(sql.startsWith('INSERT INTO audit_logs')){state.audit=args;return [];}
     if(sql.includes('FROM manual_payment_requests') || sql.includes('FROM wallet_ledger'))return [[]];
     if(sql.includes('FROM wallets'))return [[{id:1,balance:state.balance}]];
-    if(sql.includes('FROM deposits'))return [[{id:1,user_id:3,provider_id:1,order_id:order,status:state.deposit,amount:'250.00'}]];
+    if(sql.includes('FROM deposits'))return [[{id:1,user_id:3,provider_id:1,order_id:order,status:state.deposit,ledger_txn_id:state.deposit==='success'?'credited':null,amount:'250.00'}]];
     if(sql.startsWith('UPDATE wallets'))state.balance=args[0];
     else if(sql.startsWith('INSERT INTO wallet_ledger'))state.entries++;
     else if(sql.startsWith('UPDATE deposits'))state.deposit=sql.includes("status='failed'")?'failed':'success';
@@ -59,6 +59,43 @@ test('deposit verification uses authenticated lookup, enforces ownership and cre
   assert.equal(state.entries,1);
 });
 
+
+test('admin approval uses detailed status, audits the reviewer and credits only once',async t=>{
+  const state=fixture(t);
+  const data={order_id:order,status:'PENDING',amount:'250.00',utr:'123456789012'};
+  t.mock.method(global,'fetch',async(url,options)=>{
+    assert.equal(url,'https://www.rynpp.com/api/payment_status');
+    assert.equal(options.headers['Content-Type'],'application/json');
+    assert.deepEqual(JSON.parse(options.body),{order_id:order,api_key:token});
+    return {ok:true,json:async()=>({success:true,data})};
+  });
+  await assert.rejects(ryn.verify(order,null,7),/not confirmed/);
+  data.status='SUCCESS';
+  data.amount='100.00';
+  await assert.rejects(ryn.verify(order,null,7),/mismatch/);
+  assert.equal(state.entries,0);
+  data.amount='250.00';
+  assert.equal(await ryn.verify(order,null,7),'success');
+  assert.equal(state.audit[0],7);
+  await ryn.verify(order);
+  await ryn.verify(order,null,7);
+  assert.equal(state.entries,1);
+  assert.equal(state.balance,250);
+});
+
+test('read-only admin cannot approve a pending RynPay deposit',async t=>{
+  const state=fixture(t);
+  const next=(_req,_res,done)=>done();
+  const permissions=[];
+  const router=require('./src/routes/paymentReviews')(next,p=>{permissions.push(p);return next;});
+  const route=router.stack.find(layer=>layer.route.path==='/deposits/rynpp/:order/verify').route;
+  assert.deepEqual(permissions.slice(0,2),['records.view','records.review']);
+  let status;
+  await route.stack.at(-1).handle({params:{order},admin:{id:1,readOnly:true}},
+    {status(n){status=n;return this;},json(){}},err=>{throw err});
+  assert.equal(status,403);
+  assert.equal(state.entries,0);
+});
 
 test('background reconciliation waits for verified success and survives duplicate callbacks',async t=>{
   const state=fixture(t);

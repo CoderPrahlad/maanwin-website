@@ -30,10 +30,12 @@ function rejection(result,http) {
 async function send(path, fields, token) {
   try {
     const payload={...fields,user_token:token};
-    if (!['create-order','check_order'].includes(path)) reject(400,'Unsupported deposit operation.');
+    if (!['create-order','check_order','payment_status'].includes(path)) reject(400,'Unsupported deposit operation.');
+    const detailed=path==='payment_status';
     const response = await fetch('https://www.rynpp.com/api/'+path, {
       method:'POST', redirect:'error', signal:AbortSignal.timeout(12000),
-      body:new URLSearchParams(payload)
+      headers:detailed?{'Content-Type':'application/json'}:{},
+      body:detailed?JSON.stringify({order_id:fields.order_id,api_key:token}):new URLSearchParams(payload)
     });
     const result=await response.json().catch(()=>null);
     if (path==='create-order' && (result?.status===false || [400,401,403,422,429].includes(response.status))) {
@@ -131,31 +133,47 @@ async function create(user, amount) {
 function proof(result, row) {
   const data=result?.result;
   if (result?.status!=='COMPLETED' || data?.txnStatus!=='COMPLETED' || data.status!=='SUCCESS') return null;
-  if (data.orderId!==row.order_id || !money(row.amount) || money(data.amount)!==money(row.amount) ||
+  return matchPayment(data.orderId,data,row);
+}
+
+function matchPayment(orderId,data,row) {
+  if (orderId!==row.order_id || !money(row.amount) || money(data.amount)!==money(row.amount) ||
       typeof data.utr!=='string' || !/^[a-zA-Z0-9]{6,35}$/.test(data.utr)) reject(409,'Payment verification mismatch.');
   return data.utr;
 }
 
-async function verify(order,user) {
+async function verify(order,user,adminId=null) {
   if (typeof order!=='string' || !/^MWD[a-f0-9]{32}$/.test(order)) reject(400,'Invalid order.');
   const account=await gateway(pool,true);
   if (!account) reject(503,'RynPay unavailable.');
   const pid=account.id;
   const [[row]]=await pool.query('SELECT * FROM deposits WHERE order_id=? AND provider_id=?',[order,pid]);
   if (!row || (user!=null && String(row.user_id)!==String(user))) reject(404,'Order not found.');
+  if (row.status==='success' && !row.ledger_txn_id) reject(409,'Missing wallet credit. Reconciliation required.');
   if (row.status!=='pending') return row.status;
-  const utr=proof(await send('check_order',{order_id:order},account.token),row);
+  let utr;
+  if(adminId){
+    const detail=await send('payment_status',{order_id:order},account.token);
+    if(detail.success!==true || detail.data?.status!=='SUCCESS')
+      reject(409,'RynPay has not confirmed this payment. No credit issued.');
+    utr=matchPayment(detail.data.order_id,detail.data,row);
+  }else{
+    utr=proof(await send('check_order',{order_id:order},account.token),row);
+  }
   if (!utr) return 'pending';
   return transaction(async db=>{
     const [[manual]]=await db.query('SELECT status FROM manual_payment_requests WHERE utr=? FOR UPDATE',[utr]);
     const [[current]]=await db.query('SELECT * FROM deposits WHERE id=? FOR UPDATE',[row.id]);
-    if (current.status==='success') return 'success';
+    if (current.status==='success' && current.ledger_txn_id) return 'success';
     if (current.status!=='pending' || manual?.status==='approved' || current.ledger_txn_id ||
         current.user_id!==row.user_id || current.amount!==row.amount || current.provider_id!==pid ||
         current.order_id!==order) reject(409,'Deposit needs review.');
     const entry=await postToLedger(db,{userId:row.user_id,direction:'credit',type:'deposit',
-      amount:row.amount,idempotencyKey:'rynpp:deposit:'+order,note:'RynPay '+order});
-    await db.query("UPDATE deposits SET status='success',gateway_txn_id=?,ledger_txn_id=? WHERE id=?",[utr,entry.txnId,row.id]);
+      amount:row.amount,idempotencyKey:'rynpp:deposit:'+order,note:'RynPay '+order,adminId});
+    await db.query("UPDATE deposits SET status='success',gateway_txn_id=?,ledger_txn_id=?,reviewed_by=? WHERE id=?",[utr,entry.txnId,adminId,row.id]);
+    if(adminId) await db.query(
+      "INSERT INTO audit_logs(actor_type,actor_id,action,entity_type,entity_id,new_value) VALUES('admin',?,'rynpp.verify','deposit',?,?)",
+      [adminId,row.id,JSON.stringify({order,amount:row.amount,txn_id:entry.txnId})]);
     return 'success';
   });
 }

@@ -385,6 +385,14 @@ module.exports = (authenticate, can) => {
     });
   }
 
+  router.post('/deposits/rynpp/:order/verify',authenticate,can('records.view'),can('records.review'),
+    wrap(async(req,res)=>{
+      if(!req.admin?.id || req.admin.readOnly) reject(403,'Deposit review permission required.');
+      const status=await require('../../services/rynpp').verify(req.params.order,null,req.admin.id);
+      if(status!=='success') reject(409,'This order cannot be approved. Refresh payment records.');
+      res.set('Cache-Control','no-store').json({status,message:'RynPay payment verified. Wallet credit confirmed.'});
+    }));
+
   router.patch(
     '/deposits/:id',
     authenticate,

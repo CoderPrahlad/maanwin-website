@@ -326,7 +326,11 @@ function Members({owner,superAdmin,readOnly,can,records,report,focus}){
           <td>{u.viewer_id ? <strong style={{color:'var(--primary)',whiteSpace:'nowrap'}}>{u.mobile}</strong> : <>&mdash;</>}</td>
         </>}<td><StatusBadge value={u.status}/></td>
         <td style={{whiteSpace:"normal",overflowWrap:"anywhere",maxWidth:320}}>{u.usdt&&<><strong>{u.usdt} USDT · TRC20</strong><small>To {u.address}</small>{can("records.review")&&<Receipt id={u.id}/>}<br/>TxID </>}{records?u.utr:date(u.created_at)}{records&&<><small>{date(u.created_at)}</small>{u.reviewed_at&&<small>Reviewed · {date(u.reviewed_at)}</small>}</>}</td>
-        <td>{records&&u.gateway ? <><strong>RynPay · {u.status==='approved'?'Auto credited':u.status}</strong><small style={{overflowWrap:'anywhere'}}>{u.order_id}</small></> : records?(!report&&u.status==='pending'&&can('records.review')?['approve','reject'].map(a=><button key={a} disabled={busy||readOnly}
+        <td>{records&&u.gateway ? <><strong>RynPay · {u.status==='approved'?(Number(u.admin_reviewed)?'Admin verified':'Auto credited'):u.status}</strong><small style={{overflowWrap:'anywhere'}}>{u.order_id}</small>
+          {!report&&!readOnly&&u.status==='pending'&&can('records.review')&&
+            <button type="button" disabled={busy} onClick={()=>act('/deposits/rynpp/'+encodeURIComponent(u.order_id)+'/verify','POST',{},
+              'Check '+u.order_id+' with RynPay and approve '+money(u.amount)+' for '+u.public_id+' only if payment is confirmed?')}>Verify &amp; Approve</button>}
+        </> : records?(!report&&u.status==='pending'&&can('records.review')?['approve','reject'].map(a=><button key={a} disabled={busy||readOnly}
           onClick={()=>act('/deposits/'+u.id,'PATCH',{action:a},a+' '+money(u.amount)+' for '+u.public_id+'?')}>{a}</button>):'—'):
           <><button onClick={()=>open(u.id)}>Profile</button>
           {(owner||readOnly)&&['active','blocked'].includes(u.status)&&<>

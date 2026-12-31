@@ -888,6 +888,7 @@ router.get(
       `SELECT
          p.id,
          p.order_id,
+         p.reviewed_by IS NOT NULL AS admin_reviewed,
          p.user_id,
          u.public_id,
          u.mobile,
