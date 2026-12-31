@@ -615,13 +615,14 @@ function UsdtSettings({ readOnly, onAddressChange }) {
   );
 }
 
-function RynPaySettings({readOnly}) {
+function RynPaySettings({readOnly,onGatewayChange}) {
   const [state,setState]=useState(null);
   const [enabled,setEnabled]=useState(false);
   const [busy,setBusy]=useState(false);
   const [notice,setNotice]=useState('');
   function display(data){
     setState(data);
+    onGatewayChange(data.gatewayOnly);
     setEnabled(data.enabled);
   }
   async function load(){
@@ -681,6 +682,7 @@ function RynPaySettings({readOnly}) {
 }
 
 export default function PaymentSettings({ readOnly = false }) {
+  const [gatewayOnly,setGatewayOnly]=useState(false);
   const [form, setForm] = useState(initial);
   const [qr, setQr] = useState('');
   const [upiUrl, setUpiUrl] = useState('');
@@ -772,10 +774,10 @@ export default function PaymentSettings({ readOnly = false }) {
 
         <span className={
           'ps-badge ' + (
-            form.is_enabled ? '' : 'off'
+            form.is_enabled && !gatewayOnly ? '' : 'off'
           )
         }>
-          {form.is_enabled
+          {gatewayOnly ? 'Manual deposits paused' : form.is_enabled
             ? '● Manual Payments Enabled'
             : '● Manual Payments Disabled'}
         </span>
@@ -789,7 +791,8 @@ export default function PaymentSettings({ readOnly = false }) {
         </div>
       )}
 
-      <RynPaySettings readOnly={readOnly}/>
+      <RynPaySettings readOnly={readOnly} onGatewayChange={setGatewayOnly}/>
+      {gatewayOnly&&<p className="ps-readonly">Online gateway enabled. Manual deposits will use the saved setting when all gateways are off. Withdrawals remain manual.</p>}
       <div className="ps-stats">
         <div className="ps-stat">
           <div className="ps-stat-icon">
@@ -972,7 +975,8 @@ export default function PaymentSettings({ readOnly = false }) {
                     <span className="ps-switch">
                       <input
                         type="checkbox"
-                        checked={form.is_enabled}
+                        disabled={gatewayOnly}
+                        checked={!gatewayOnly && form.is_enabled}
                         onChange={e =>
                           changeField(
                             'is_enabled',

@@ -1,7 +1,7 @@
 const {isFullAdmin}=require('../../services/adminAccess');
 const pool = require('../../config/db');
 const {wrap,reject,transaction} = require('../../services/club');
-const {manualPaymentsReady} = require('../../services/paymentPolicy');
+const {manualPaymentsReady,gatewayEnabled} = require('../../services/paymentPolicy');
 const {createHash} = require('node:crypto');
 const sharp = require('sharp');
 const QR = require('qrcode');
@@ -25,6 +25,7 @@ async function read(db=pool) {
 }
 
 async function receivingAddress(req) {
+  if (await gatewayEnabled(pool)) reject(409,'Manual deposits are paused.');
   if (req.user.viewer || !await manualPaymentsReady(pool)) reject(403,'Payments unavailable.');
   const [[settings]] = await pool.query('SELECT is_enabled FROM manual_payment_settings WHERE id=1');
   const address = await read();
@@ -56,6 +57,7 @@ exports.submit = wrap(async(req,res)=>{
   const user = req.user.sub;
   try {
     const id = await transaction(async db=>{
+      if (await gatewayEnabled(db,true)) reject(409,'Manual deposits are paused.');
       const [[active]] = await db.query("SELECT id FROM users WHERE id=? AND status='active'",[user]);
       if (!active) reject(403,'Account inactive.');
       const [row] = await db.query("INSERT INTO manual_payment_requests(user_id,amount,utr,status) VALUES(?,?,?,'pending')",

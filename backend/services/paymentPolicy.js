@@ -42,4 +42,10 @@ async function manualWithdrawalsReady(db) {
   return manualPaymentsReady(db);
 }
 
-module.exports = { providerPolicy, productionReady, manualPaymentsReady, manualWithdrawalsReady };
+// Only new manual deposits are paused. Preserve earlier receipts for review.
+async function gatewayEnabled(db,lock=false) {
+  const [rows]=await db.query("SELECT id FROM payment_providers WHERE mode='live' AND status='active' LIMIT 1"+(lock?' FOR UPDATE':''));
+  return rows.length>0;
+}
+
+module.exports = { providerPolicy, productionReady, manualPaymentsReady, manualWithdrawalsReady, gatewayEnabled };

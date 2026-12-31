@@ -322,8 +322,7 @@ export default function Wallet() {
   const [selectedMethod, setSelectedMethod] = useState(() =>
     params.get('method') === 'usdt' || view === 'trc20' ? 'usdt' :
     PAYMENT_METHODS.find(m=>m.mode==='qr' && m.id===params.get('tile'))?.id || 'upi-qr');
-  const arpay = selectedMethod === 'arpay';
-  const usdt = selectedMethod === 'usdt';
+  const wantsUsdt = selectedMethod === 'usdt';
   const [quantity, setQuantity] = useState(params.get('usdtAmount') || '');
   const usdtPath = depositPath + (from ? '&' : '?') + 'method=usdt&usdtAmount=' + encodeURIComponent(quantity);
   const [selectedChannel, setSelectedChannel] = useState('sg-pay');
@@ -331,9 +330,12 @@ export default function Wallet() {
   const wallet = useWallet();
   const demo = useAuthStore(s=>s.user?.demo) || wallet.data?.demo;
   const balance = wallet.data?.balance;
-  const setup = useRemote('/payments/settings');
+  const setup = useRemote('/payments/settings',15000);
   const depositHistory = useRemote('/payments/requests', 6500);
   const settings = setup.data;
+  const gatewayOnly=Boolean(settings?.gatewayOnly || settings?.rynpp);
+  const arpay=selectedMethod==='arpay'&&!gatewayOnly;
+  const usdt=wantsUsdt&&!gatewayOnly;
   const requests = depositHistory.data?.requests || [];
   const loading = (!setup.data && !setup.error) || (!depositHistory.data && !depositHistory.error);
   const [utr, setUtr] = useState('');
@@ -361,18 +363,26 @@ export default function Wallet() {
   const pendingOrder=requests.find(item=>item.gateway==='rynpp' && item.status==='pending')?.id;
   const [gatewayBusy,setGatewayBusy]=useState('');
   const [gatewayNotice,setGatewayNotice]=useState('');
+  const [intent,setIntent]=useState(null);
   async function runGateway(check=false) {
-    if(gatewayBusy || isDemo || (check ? !pendingOrder : (!online || usdt || arpay || !isValidAmount(amount))))return;
+    if(gatewayBusy || isDemo || (check ? !(intent?.order || pendingOrder) : (!online || usdt || arpay || !isValidAmount(amount))))return;
     setGatewayBusy(check?'checking':'opening');
     setGatewayNotice('');
     try {
       if(check){
-        const {data}=await client.post('/payments/rynpp/verify',{order:pendingOrder});
+        const {data}=await client.post('/payments/rynpp/verify',{order:intent?.order || pendingOrder});
+        if(data.status==='success')setIntent(null);
         setGatewayNotice(data.status==='success'?'Payment confirmed.':'Payment status: '+data.status);
         load();
       }else{
         const {data}=await client.post('/payments/rynpp/orders',{amount});
-        window.location.assign(data.url);
+        if(data.url) window.location.assign(data.url);
+        else if(data.upi && data.order){
+          const QR=await import('qrcode');
+          const image=await QR.toDataURL(data.upi,{width:320,margin:3});
+          setIntent({...data,image});
+          depositHistory.reload();
+        } else setGatewayNotice('No payment link available. Check payment history.');
       }
     }catch(e){
       setGatewayNotice(e.response?.data?.error || 'Unable to reach RynPay. Check payment history before retrying.');
@@ -380,7 +390,7 @@ export default function Wallet() {
     }finally{setGatewayBusy('');}
   }
   const activeChannelObj = CHANNELS.find(c => c.id === selectedChannel) || CHANNELS[0];
-  const activeMethodObj = PAYMENT_METHODS.find(m => m.id === selectedMethod) || PAYMENT_METHODS[0];
+  const activeMethodObj = PAYMENT_METHODS.find(m => m.id === selectedMethod && (!gatewayOnly || m.mode==='qr')) || PAYMENT_METHODS[0];
   const methodName = activeMethodObj.label;
 
   const upiUrl = (() => {
@@ -584,9 +594,9 @@ export default function Wallet() {
     </section>
   );
 
-  if (!isDemo && view === 'trc20') return <Trc20Page value={quantity} back={usdtPath} done={()=>{depositHistory.reload();navigate(historyPath,{replace:true});}}/>;
+  if (!isDemo && !gatewayOnly && settings && view === 'trc20') return <Trc20Page value={quantity} back={usdtPath} done={()=>{depositHistory.reload();navigate(historyPath,{replace:true});}}/>;
 
-  if (!isDemo && checkout) {
+  if (!isDemo && !gatewayOnly && checkout) {
     const closeCheckout = () => {
       if (window.opener) {
         window.close();
@@ -975,10 +985,20 @@ export default function Wallet() {
         </section>
 
         </>}
+        {intent&&<Panel title="RynPay · UPI" onClose={()=>setIntent(null)}>
+          <p>Pay {money(intent.amount)} once using this order’s QR or your UPI app.</p>
+          <img src={intent.image} alt="RynPay payment QR" style={{width:260,maxWidth:'100%',margin:'12px auto'}}/>
+          <p style={{overflowWrap:'anywhere'}}>Order {intent.order}</p>
+          <a className="block p-3 text-center" href={intent.upi}>Open UPI app</a>
+          <button type="button" disabled={!!gatewayBusy} className="w-full p-3" onClick={()=>runGateway(true)}>
+            {gatewayBusy?'Checking…':'Check payment status'}
+          </button>
+          {gatewayNotice&&<p role="status">{gatewayNotice}</p>}
+        </Panel>}
         <h2 className="pay-label">Payment methods <em>*</em></h2>
         <div className="wallet-method-grid" role="group" aria-label="Payment method">
-          {PAYMENT_METHODS.map(item => {
-            const active = selectedMethod === item.id;
+          {PAYMENT_METHODS.filter(item=>!gatewayOnly || item.mode==='qr').map(item => {
+            const active = activeMethodObj.id === item.id;
             return (
               <button
                 type="button"

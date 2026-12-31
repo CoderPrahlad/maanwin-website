@@ -29,9 +29,10 @@ module.exports = function paymentSettingsRouter(
   });
 
   const ryn = require('../../services/rynppSettings');
+  const {gatewayEnabled}=require('../../services/paymentPolicy');
   const {wrap,validate}=require('../../services/club');
   router.get('/rynpp',wrap(async(req,res)=>{
-    res.set('Cache-Control','no-store').json(await ryn.settings(pool));
+    res.set('Cache-Control','no-store').json({...await ryn.settings(pool),gatewayOnly:await gatewayEnabled(pool)});
   }));
   router.put('/rynpp',wrap(async(req,res)=>{
     if (req.admin.readOnly) return res.sendStatus(403);
@@ -40,7 +41,7 @@ module.exports = function paymentSettingsRouter(
       token:Joi.string().trim().pattern(/^[a-zA-Z0-9_.-]{16,256}$/)
         .messages({'string.pattern.base':'Enter a valid RynPay API key.'})
     }),req.body);
-    res.set('Cache-Control','no-store').json(await ryn.save(req.admin.id,input));
+    res.set('Cache-Control','no-store').json({...await ryn.save(req.admin.id,input),gatewayOnly:await gatewayEnabled(pool)});
   }));
 
   const schema = Joi.object({

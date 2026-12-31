@@ -4,7 +4,7 @@ const pool = require('../../config/db');
 const { requireAuth } = require('../middleware/auth');
 const { transaction } = require('../../services/club');
 
-const { manualPaymentsReady } = require('../../services/paymentPolicy');
+const { manualPaymentsReady,gatewayEnabled } = require('../../services/paymentPolicy');
 const router = express.Router();
 
 const safe = fn => (req, res, next) =>
@@ -63,6 +63,8 @@ const paymentSchema = Joi.object({
 router.get('/settings', safe(async (req, res) => {
   if(req.user.viewer) return res.json({enabled:false,demo:true,message:'Demo coins only. Payments are unavailable.'});
   const rynpp=Boolean(await ryn.provider());
+  if (rynpp || await gatewayEnabled(pool))
+    return res.json({enabled:false,rynpp,gatewayOnly:true,message:'Manual deposits are paused while a gateway is enabled.'});
   if (!await manualPaymentsReady(pool)) return res.json({ enabled: false, rynpp, message: 'Manual payment verification is unavailable.' });
   const [[settings]] = await pool.query(
     `SELECT
@@ -162,6 +164,7 @@ router.post('/requests', safe(async (req, res) => {
 
   try {
     const record = await transaction(async db => {
+      if (await gatewayEnabled(db,true)) return null;
       const [inserted] = await db.query(
         `INSERT INTO manual_payment_requests
            (user_id,amount,utr,status)
@@ -177,6 +180,7 @@ router.post('/requests', safe(async (req, res) => {
       return inserted;
     });
 
+    if (!record) return res.status(409).json({error:'Manual deposits are paused. Use the online gateway.'});
     return res.status(201).json({
       success: true,
       id: record.insertId,

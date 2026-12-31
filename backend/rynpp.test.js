@@ -97,7 +97,10 @@ test('checkout supports relative, query and hash routes while rejecting unsafe U
   for (link of ['/pay/demo','/pay?ref=demo','/payment.php?id=demo','/checkout/demo','/#/pay/demo']){
     assert.equal((await ryn.create(3,500)).url,'https://www.rynpp.com'+link);
   }
-  for(link of ['http://rynpp.com/pay/demo','https://user@rynpp.com/pay/demo',
+  for(link of ['http://rynpp.com/pay/demo','//rynpp.com/pay/demo']){
+    assert.equal((await ryn.create(3,500)).url,'https://rynpp.com/pay/demo');
+  }
+  for(link of ['http://other.example/pay/demo','https://user@rynpp.com/pay/demo',
     'https://rynpp.com:8080/pay/demo','https://evil.example/pay/demo','javascript:alert(1)',
     '//evil.example/pay/demo','/login?redirect=demo','/payroll/demo','/pay/','/pay/../login']){
     await assert.rejects(ryn.create(3,500),/unsupported|malformed/);
@@ -114,6 +117,36 @@ test('checkout supports relative, query and hash routes while rejecting unsafe U
     assert.doesNotMatch(JSON.stringify([detail,error.message]),/private-id|fake-token|other\.rynpp/);
     return true;
   });
+});
+
+test('INR 2000 checkout uses only an amount-matched RynPay UPI intent when hosted checkout is blocked',async t=>{
+  const state=fixture(t);
+  t.mock.method(console,'warn',()=>{});
+  const intent='upi://pay?pa=merchant@upi&am=2000.00&cu=INR&tr=example';
+  let upi=intent;
+  t.mock.method(global,'fetch',async(url,{body})=>({ok:true,json:async()=>({
+    status:true,data:{orderId:body.get('order_id'),amount:2000,upi:'merchant@upi',
+      payment_url:'https://unknown.example/pay/demo',links:{upi}}
+  })}));
+  const response=await ryn.create(3,2000);
+  assert.equal(response.url,undefined);
+  assert.equal(response.upi,intent);
+  for (upi of [intent+'&am=1',intent.replace('2000','20'),intent.replace('INR','USD'),
+    intent.replace('merchant','other'),intent.replace('upi:','https:'),null]){
+    await assert.rejects(ryn.create(3,2000),/unsupported/);
+  }
+  assert.equal(state.entries,0);
+});
+
+test('manual deposit gate checks active live providers inside the submission transaction',async()=>{
+  const {gatewayEnabled}=require('./services/paymentPolicy');
+  for(const active of [true,false]){
+    const db={query:async sql=>{
+      assert.match(sql,/mode='live' AND status='active' LIMIT 1 FOR UPDATE/);
+      return [active?[{id:1}]:[]];
+    }};
+    assert.equal(await gatewayEnabled(db,true),active);
+  }
 });
 
 test('explicit rejection is not pending and provider secrets stay private',async t=>{
