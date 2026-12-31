@@ -1,4 +1,5 @@
-﻿import {useEffect,useRef,useState} from 'react';
+﻿import {Artwork} from '../components/Artwork';
+import {useEffect,useRef,useState} from 'react';
 import {Link} from 'react-router-dom';
 import {LanguageButton,useLanguage} from '../Language';
 import {useSite} from '../components/Site';
@@ -90,7 +91,7 @@ export default function MemberSupport({close}){
       <h1 id="support-title">{title}</h1>
       <div className={lang.id==='en'?'auth-english':''}><LanguageButton/></div>
     </div>
-    {!page&&<img className="service-banner" src="/images/self-service/banner.webp" alt="Customer Service Center"/>}
+    {!page&&<Artwork className="service-banner" slot="support" alt="Customer Service Center"/>}
     <div className="service-body">
       {!page?<><h2>{label('Self Service','स्वयं सहायता')}</h2>
         <div className="service-list">

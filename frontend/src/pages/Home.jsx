@@ -73,11 +73,10 @@ export default function Home() {
       {!group&&<>
       {site?.maintenance&&<p className="px-3 py-2 text-sm text-amber-200 break-words">{site.maintenance}</p>}
       {preview ? <button className="club-retry" onClick={catalogue.reload}>Offline preview · Retry connection</button> : <Loading state={catalogue}/>}
-      {categories.length>0 && <BannerSlider banners={banners.data?.banners||[]}/>}
+      <BannerSlider banners={banners.data?.banners||[]}/>
       <AnnouncementBar announcements={alerts.data?.announcements}/>
       </>}
       <Lobby group={group} categories={categories} onLottery={openLottery} onNotice={game=>show({game})}/>
-      {catalogue.data && categories.length===0 && <p className="p-5">No games available right now.</p>}
       {notice&&<ClubNotice game={notice.game} onClose={()=>show(null)}/>}
     </>
   );

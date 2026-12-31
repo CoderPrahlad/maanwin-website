@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { localUpload } from './HomeImage.jsx';
+import {Artwork} from './Artwork';
+import artwork from '../../../shared/bannerArt.json';
 
-const slides = [
-  'Deposit rewards','Club update','Invite friends','First deposit bonus','Weekly pass',
-  'Invite friends and earn more','Lucky wheel','Retail partners','VIP rewards'
-].map((title,i)=>({title,src:'/images/maanwin/banner-'+(i+1)+'.webp'}));
+const slides=Object.entries(artwork).filter(([key])=>key.startsWith('slide'))
+  .map(([slot,[,title,src]])=>({slot,title,src}));
 
 export default function BannerSlider({banners=[]}) {
   const [reduced, setReduced] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -37,7 +37,7 @@ export default function BannerSlider({banners=[]}) {
     <section className="club-banner" aria-label="Featured games">
       <div key={ad.src} className="absolute inset-0 banner-enter">
           {active<slides.length?<div className="lobby-poster">
-            <img fetchpriority="high" src={ad.src} alt={ad.title} draggable="false"/>
+            <Artwork fetchpriority="high" slot={ad.slot} alt={ad.title} draggable="false"/>
           </div>:<Link to={/^\/(wallet|activity|promotion|account|game\/[a-z0-9-]+)?$/.test(ad.link_url)?ad.link_url:'/'}>
             <img alt="Club promotion" referrerPolicy="no-referrer" src={ad.src} onError={onImageError}/>
           </Link>}

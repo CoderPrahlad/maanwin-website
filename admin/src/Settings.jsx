@@ -5,6 +5,7 @@ import HzuraSandbox from './HzuraSandbox';
 import {useApi,Load} from './Users';
 
 import {when} from '../../shared/ist.mjs';
+import artwork from '../../shared/bannerArt.json';
 import {noticeArt} from '../../shared/noticeArt.mjs';
 // Keep requests inside the existing 1 MB JSON limit, including base64 overhead.
 export async function encodeUpload(file,portrait=false) {
@@ -64,20 +65,21 @@ export function Picture({value,onChange,required=false,local=false,onBusy,picker
 const bannerNames={welcome:'Welcome',invite:'Invite Friends',slots:'Mega Slots',lottery:'Lucky Lottery',popular:'Popular Games',original:'Club Originals',mini:'Mini Games',sports:'Sports Arena'};
 export function HomeArt({splash=false,logo=false,readOnly=false}){
   const state=useApi('/site');
-  const [slot,select]=useState(logo?'logo':splash?'image':'slots');
+  const [slot,select]=useState(logo?'logo':splash?'image':'slide1');
   const [draft,edit]=useState({});
   const [busy,wait]=useState(false);
   const [message,say]=useState('');
   const section=logo?'site':splash?'splash':'bannerArt';
   const current=state.data?.[section]||{};
   const value=draft[slot]??current[slot]??'';
-  const preview=logo?logoFor({logo:value}):value||noticeArt[slot];
+  const preview=logo?logoFor({logo:value}):value||artwork[slot]?.[2]||noticeArt[slot];
   const enabled=draft.enabled??current.enabled??true;
   const frequency=draft.frequency??current.frequency??'load';
   const siteName=draft.title??current.title??'Maan Win';
-  const title=logo?'Site name & logo':splash?'Splash screen':bannerNames[slot];
+  const title=logo?'Site name & logo':splash?'Splash screen':artwork[slot]?.[1]||bannerNames[slot];
   const label=logo?'logo':splash?'splash image':'banner';
   const help=logo?'A transparent PNG or WebP works best. Used on the player site and in admin.':
+        artwork[slot]?artwork[slot][0]+' · '+(slot.startsWith('slide')?'Recommended size 1280 × 600.':artwork[slot][0]==='Promo banners'?'Recommended size 690 × 280.':'Match the original image shape.')+' Upload a complete image with your branding.':
     noticeArt[slot]?'Home popup · 864 x 1152 px (3:4 portrait). Include the Confirm button at the bottom center as shown in the preview.':
     splash?'Portrait · 900 × 1600 recommended. Keep the bottom clear for your logo and the Enter button.':
     'Landscape · 1260 × 500 recommended. The original category link stays in place. Scheduled banners take priority while active.';
@@ -97,11 +99,21 @@ export function HomeArt({splash=false,logo=false,readOnly=false}){
     <Load state={state}/>
     {state.data&&<form onSubmit={publish}>
       {!logo&&!splash&&<div className="dash-tools banner-tabs">
-        {Object.entries(bannerNames).map(([id,name])=><button type="button" key={id} disabled={busy}
-          aria-pressed={id===slot} onClick={()=>{select(id);say('');}}>{name}</button>)}
+        <label style={{display:'grid',gap:8,width:'100%'}}>Image to change
+          <select value={slot} disabled={busy} onChange={e=>{select(e.target.value);say('');}}>
+            {[...new Set(Object.values(artwork).map(([group])=>group))].map(group=>
+              <optgroup key={group} label={group}>
+                {Object.entries(artwork).filter(([,item])=>item[0]===group).map(([id,[,name]])=>
+                  <option key={id} value={id}>{name}{current[id]?' · Custom':''}</option>)}
+              </optgroup>)}
+            <optgroup label="Home popups & categories">
+              {Object.entries(bannerNames).map(([id,name])=><option key={id} value={id}>{name}</option>)}
+            </optgroup>
+          </select>
+          </label>
       </div>}
       <div className="brand-editor">
-        <div className={'brand-preview '+section} style={noticeArt[slot]?{aspectRatio:"3 / 4",maxWidth:360,marginInline:"auto"}:undefined}>
+        <div className={'brand-preview '+section} style={artwork[slot]?.[0]==='Promo icons'?{aspectRatio:'1',maxWidth:140,marginInline:'auto'}:noticeArt[slot]?{aspectRatio:"3 / 4",maxWidth:360,marginInline:"auto"}:undefined}>
           {preview?<img src={preview} alt={title+' preview'} referrerPolicy="no-referrer"/>:
             <span>{logo?'Maan Win':'Default · '+title}</span>}
         </div>

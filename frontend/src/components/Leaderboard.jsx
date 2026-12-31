@@ -107,6 +107,7 @@ function getNextRanking(previous) {
 }
 
 import {useSite} from './Site';
+import {Artwork} from './Artwork';
 export default function Leaderboard() {
   const {site}=useSite();
   const reduced = useReducedMotion();
@@ -176,9 +177,9 @@ export default function Leaderboard() {
       className="club-ranking"
       aria-label="Simulated leaderboard"
     >
-      <img
+      <Artwork
         className="ranking-banner"
-        src="/images/leaderboard/banner.webp"
+        slot="jackpot"
         alt={'Jackpot · '+site.title}
         loading="lazy"
       />

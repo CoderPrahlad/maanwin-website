@@ -1,3 +1,4 @@
+import {Artwork} from '../components/Artwork';
 import {useLayoutEffect,useState} from 'react';
 import {Link} from 'react-router-dom';
 import {Copy,Loading,coins,when,useRemote,errorText} from '../components/Member';
@@ -96,7 +97,7 @@ export default function EarnDetail({title,account,state,open}){
       <button className="earn-entry" onClick={()=>open('Commission Details')}>Commission Details <span>›</span></button>
     </section>}
     {title==='Invitation Rules'&&<div className="earn-rules">
-      <img loading="lazy" decoding="async" src="/images/earn/invitation-rules.jpg" alt="Referral system poster showing a six-level team, invitation methods and commission conditions"/>
+      <Artwork loading="lazy" decoding="async" slot="rules" alt="Referral system poster showing a six-level team, invitation methods and commission conditions"/>
       <p>Current reward: ₹15 per eligible direct referral. The six-level plan and deposit commissions in the poster are inactive.</p>
     </div>}
   </div>;

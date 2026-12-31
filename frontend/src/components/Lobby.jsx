@@ -1,4 +1,5 @@
-﻿import {useState} from 'react';
+﻿import {Artwork} from '../components/Artwork';
+import {useState} from 'react';
 import {Link,useNavigate} from 'react-router-dom';
 import GameCard from './GameCard';
 import HomeImage from './HomeImage';
@@ -125,7 +126,7 @@ export default function Lobby({group,categories,onNotice,onLottery}){
       </GameCard>)}</div>
     </section>}
     <Link className="lobby-referral" to="/promotion">
-      <img alt="Invite friends" loading="lazy" src="/images/maanwin/referral.webp"/>
+      <Artwork alt="Invite friends" loading="lazy" slot="referral"/>
     </Link>
   </div>;
 }

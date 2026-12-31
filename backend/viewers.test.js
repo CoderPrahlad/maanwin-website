@@ -92,9 +92,11 @@ test('Member sign-up, branding and linked viewer',async t=>{
     await save('splash',{enabled:true,image:url,frequency:'session'});
     await save('bannerArt',{slots:url});
     await save('bannerArt',{lottery:url});
+    await save('bannerArt',{slide1:url,promo3:url,referral:url});
+    await save('bannerArt',{promo3:''});
     const site=await call('/games/site');
     assert.deepEqual(site.site,{title:'Test Club',logo:url});
-    assert.deepEqual(site.bannerArt,{slots:url,lottery:url});
+    assert.deepEqual(site.bannerArt,{slots:url,lottery:url,slide1:url,promo3:'',referral:url});
     assert.equal(site.splash.frequency,'session');
     assert.equal(site.splash.image,url);
   });
