@@ -27,17 +27,25 @@ function rejection(result,http) {
   return 'RynPay declined the order. Ask the admin to check the merchant dashboard.';
 }
 
-async function send(path, fields, token) {
+function lookupFailure(path,reason){
+  console.warn('[rynpp.lookup]',{path,reason});
+  const error=new Error('RynPay '+path+' unavailable ('+reason+'). Check payment history before retrying.');
+  throw Object.assign(error,{clubStatus:502,lookupFailure:true,reason});
+}
+
+async function send(path, fields, token, timeout=12000) {
   try {
     const payload={...fields,user_token:token};
     if (!['create-order','check_order','payment_status'].includes(path)) reject(400,'Unsupported deposit operation.');
     const detailed=path==='payment_status';
     const response = await fetch('https://www.rynpp.com/api/'+path, {
-      method:'POST', redirect:'error', signal:AbortSignal.timeout(12000),
+      method:'POST', redirect:'error', signal:AbortSignal.timeout(timeout),
       headers:detailed?{'Content-Type':'application/json'}:{},
       body:detailed?JSON.stringify({order_id:fields.order_id,api_key:token}):new URLSearchParams(payload)
     });
     const result=await response.json().catch(()=>null);
+    if(path!=='create-order' && (!response.ok || !result || typeof result!=='object' || Array.isArray(result)))
+      lookupFailure(path,response.ok?'invalid JSON':'HTTP '+response.status);
     if (path==='create-order' && (result?.status===false || [400,401,403,422,429].includes(response.status))) {
       if (result?.status===false && !/duplicate|already/i.test(String(result.message || result.msg || ''))) {
         await pool.query("UPDATE deposits SET status='failed' WHERE order_id=? AND status='pending' AND ledger_txn_id IS NULL",[fields.order_id]);
@@ -45,7 +53,10 @@ async function send(path, fields, token) {
       reject(502,rejection(result,response.status));
     }
     if (response.ok && result) return result;
-  } catch (error) { if(error.clubStatus) throw error; }
+  } catch (error) {
+    if(error.clubStatus) throw error;
+    if(path!=='create-order')lookupFailure(path,error.name==='TimeoutError'?'timeout':'network error');
+  }
   reject(502,'RynPay response unavailable. Check the order before retrying.');
 }
 
@@ -142,6 +153,32 @@ function matchPayment(orderId,data,row) {
   return data.utr;
 }
 
+async function adminProof(row,token){
+  const fields={order_id:row.order_id};
+  let detail;
+  try {
+    detail=await send('payment_status',fields,token,5000);
+    if(typeof detail.success!=='boolean' && !detail.data?.status)
+      lookupFailure('payment_status','unexpected response');
+  } catch(error) {
+    if(!error.lookupFailure)throw error;
+    // Retry only the read operation. Never retry order creation or bypass a mismatch.
+    let alternate;
+    try {
+      alternate=await send('check_order',fields,token,6000);
+    } catch(second) {
+      if(!second.lookupFailure)throw second;
+      reject(502,'RynPay payment_status: '+error.reason+'; check_order: '+second.reason+'. No credit issued.');
+    }
+    const utr=proof(alternate,row);
+    if(!utr)reject(409,'RynPay has not confirmed this payment. No credit issued.');
+    return utr;
+  }
+  if(detail.success!==true || detail.data?.status!=='SUCCESS')
+    reject(409,'RynPay has not confirmed this payment. No credit issued.');
+  return matchPayment(detail.data.order_id,detail.data,row);
+}
+
 async function verify(order,user,adminId=null) {
   if (typeof order!=='string' || !/^MWD[a-f0-9]{32}$/.test(order)) reject(400,'Invalid order.');
   const account=await gateway(pool,true);
@@ -153,10 +190,7 @@ async function verify(order,user,adminId=null) {
   if (row.status!=='pending') return row.status;
   let utr;
   if(adminId){
-    const detail=await send('payment_status',{order_id:order},account.token);
-    if(detail.success!==true || detail.data?.status!=='SUCCESS')
-      reject(409,'RynPay has not confirmed this payment. No credit issued.');
-    utr=matchPayment(detail.data.order_id,detail.data,row);
+    utr=await adminProof(row,account.token);
   }else{
     utr=proof(await send('check_order',{order_id:order},account.token),row);
   }

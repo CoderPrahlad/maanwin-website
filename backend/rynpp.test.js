@@ -83,6 +83,39 @@ test('admin approval uses detailed status, audits the reviewer and credits only 
   assert.equal(state.balance,250);
 });
 
+test('admin fallback checks the same order after a timeout, verifies proof and credits once',async t=>{
+  const state=fixture(t);
+  t.mock.method(console,'warn',()=>{});
+  const lookup=t.mock.method(global,'fetch',async(url,options)=>{
+    if(url.endsWith('/payment_status'))throw new DOMException('timeout','TimeoutError');
+    assert.equal(url,'https://www.rynpp.com/api/check_order');
+    assert.equal(options.body.get('order_id'),order);
+    assert.equal(options.body.get('user_token'),token);
+    return {ok:true,json:async()=>result};
+  });
+  assert.equal(await ryn.verify(order,null,7),'success');
+  await ryn.verify(order,null,7);
+  assert.equal(state.audit[0],7);
+  assert.equal(state.entries,1);
+  assert.equal(lookup.mock.callCount(),2);
+});
+
+test('unavailable APIs, pending fallback and mismatched proof leave wallet unchanged',async t=>{
+  const state=fixture(t);
+  const warnings=t.mock.method(console,'warn',()=>{});
+  let alternate={ok:false,status:503,json:async()=>({message:token})};
+  t.mock.method(global,'fetch',async url=>url.endsWith('/payment_status')
+    ? {ok:true,json:async()=>{throw Error(token);}} : alternate);
+  await assert.rejects(ryn.verify(order,null,7),/invalid JSON.*HTTP 503/);
+  alternate={ok:true,json:async()=>({status:'PENDING'})};
+  await assert.rejects(ryn.verify(order,null,7),/not confirmed/);
+  alternate={ok:true,json:async()=>({...result,result:{...result.result,amount:'1.00'}})};
+  await assert.rejects(ryn.verify(order,null,7),/mismatch/);
+  assert.equal(state.entries,0);
+  assert.equal(state.deposit,'pending');
+  assert.ok(!JSON.stringify(warnings.mock.calls.map(c=>c.arguments)).includes(token));
+});
+
 test('read-only admin cannot approve a pending RynPay deposit',async t=>{
   const state=fixture(t);
   const next=(_req,_res,done)=>done();
