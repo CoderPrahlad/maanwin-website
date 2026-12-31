@@ -8,7 +8,7 @@ import { MemberPage, Panel, when, useRemote } from '../components/Member';
 import './Wallet.css';
 import client from '../api/client';
 
-const AMOUNTS = [200,400,500,600,700,800,1500,2000,3000,5000];
+const AMOUNTS = [1,200,400,500,600,700,800,1500,2000,3000,5000];
 
 const PAYMENT_METHODS = [
   { id: 'upi-qr', label: 'UPI-QR', mode: 'qr' },
@@ -211,11 +211,11 @@ function ArWalletInfo() {
 }
 
 const CHANNELS = [
-  { id: 'sg-pay', name: 'SG-pay', range: 'Balance:200 - 50K' },
-  { id: 'tb-pay', name: 'TB-pay', range: 'Balance:200 - 50K' },
-  { id: 'lg-pay', name: 'LG-pay', range: 'Balance:200 - 50K' },
-  { id: 'fast-upipay', name: 'FAST-UPIPay', range: 'Balance:200 - 50K' },
-  { id: 'yaya-apppay', name: 'YaYa-APPpay', range: 'Balance:200 - 50K' }
+  { id: 'sg-pay', name: 'SG-pay', range: 'Balance:1 - 50K' },
+  { id: 'tb-pay', name: 'TB-pay', range: 'Balance:1 - 50K' },
+  { id: 'lg-pay', name: 'LG-pay', range: 'Balance:1 - 50K' },
+  { id: 'fast-upipay', name: 'FAST-UPIPay', range: 'Balance:1 - 50K' },
+  { id: 'yaya-apppay', name: 'YaYa-APPpay', range: 'Balance:1 - 50K' }
 ];
 
 const money = value => value == null ? '—' :
@@ -234,7 +234,7 @@ const isValidAmount = value => {
 
   return /^\d+(\.\d{1,2})?$/.test(text) &&
     Number.isFinite(number) &&
-    number >= 200 &&
+    number >= 1 &&
     number <= 50000;
 };
 
@@ -439,7 +439,7 @@ export default function Wallet() {
     setError('');
 
     if (!isValidAmount(amount)) {
-      setError('Enter an amount between ₹200 and ₹50,000.');
+      setError('Enter an amount between ₹1 and ₹50,000.');
       return;
     }
 
@@ -951,7 +951,7 @@ export default function Wallet() {
         <BalanceCards balance={balance} bonus={wallet.data?.bonus_balance} demo={isDemo} refresh={load} busy={loading||wallet.refreshing}/>
         {!arpay&&!usdt&&<>
         <section className="wallet-block pay-inr">
-          <h2 className="amount-title">Deposit amount: Min: ₹200 Max: ₹50,000</h2>
+          <h2 className="amount-title">Deposit amount: Min: ₹1 Max: ₹50,000</h2>
           <p>Withdrawals require ₹1,000 in total approved deposits.</p>
           <div className="wallet-presets">
             {AMOUNTS.map(v => (
@@ -970,14 +970,14 @@ export default function Wallet() {
             <input
               aria-label="Deposit amount"
               inputMode="decimal"
-              placeholder="₹200.00 – ₹50,000.00"
+              placeholder="₹1.00 – ₹50,000.00"
               value={amount}
               onChange={e => { setAmount(e.target.value); setError(''); }}
             />
             <button type="button" disabled={!amount} aria-label="Clear amount" onClick={() => setAmount('')}>×</button>
           </div>
           {amount && !isValidAmount(amount) && (
-            <p role="alert">Enter ₹200 to ₹50,000 with up to two decimals.</p>
+            <p role="alert">Enter ₹1 to ₹50,000 with up to two decimals.</p>
           )}
           {!isDemo && pendingOrder && <button type="button" disabled={!!gatewayBusy} onClick={()=>runGateway(true)}>
             {gatewayBusy==='checking'?'Checking payment...':'Check last RynPay payment'}

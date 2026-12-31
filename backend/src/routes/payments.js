@@ -126,7 +126,7 @@ router.post('/requests', safe(async (req, res) => {
 
   if (error) {
     return res.status(400).json({
-      error: 'Enter a valid UTR and an amount of at least ₹200.'
+      error: 'Enter a valid UTR and an amount of at least ₹1.'
     });
   }
 

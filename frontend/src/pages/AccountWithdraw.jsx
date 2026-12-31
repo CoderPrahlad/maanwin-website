@@ -160,7 +160,7 @@ export default function AccountWithdraw({ wallet, refresh, refreshing }) {
         : records && !enabled && <div className="aw-info" role="status">Withdrawals are paused while payment verification is unavailable.</div>}
       {remaining != null && <div className="aw-info" role="status">
         {remaining === 0 ? '₹1,000 deposit requirement met.' :
-          remaining < 200 ? '₹' + remaining + ' short of ₹1,000. Minimum deposit ₹200.' :
+          remaining < 1 ? '₹' + remaining + ' short of ₹1,000. Minimum deposit ₹1.' :
           'Deposit ₹' + remaining.toLocaleString('en-IN') + ' more to reach ₹1,000 and withdraw.'}
       </div>}
       <button className="aw-submit" disabled={!ready}>{busy ? 'Submitting…' : 'Withdraw'}</button>

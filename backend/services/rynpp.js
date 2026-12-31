@@ -1,4 +1,5 @@
 const crypto = require('node:crypto');
+const {minimumDeposit} = require('./depositLimits');
 const { transaction, reject } = require('./club');
 const { postToLedger } = require('./ledger');
 const {gateway,callbackURL} = require('./rynppSettings');
@@ -100,7 +101,7 @@ function checkoutUrl(result,data) {
 
 async function create(user, amount) {
   const cents=money(amount);
-  if (!cents || cents<20000 || cents>5000000) reject(400,'Invalid deposit amount.');
+  if (!cents || cents<minimumDeposit*100 || cents>5000000) reject(400,'Invalid deposit amount.');
   const account=await gateway(pool);
   if (!account) reject(503,'RynPay unavailable.');
   const providerId=account.id;
