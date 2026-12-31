@@ -870,22 +870,33 @@ router.get(
 
     if (q) {
       conditions.push(
-        '(u.public_id LIKE ? OR p.utr LIKE ?)'
+        '(u.public_id LIKE ? OR p.utr LIKE ? OR p.order_id LIKE ?)'
       );
 
-      args.push(
-        '%' + q + '%',
-        '%' + q + '%'
-      );
+      args.push(...Array(3).fill('%' + q + '%'));
     }
 
     const where = conditions.length
       ? 'WHERE ' + conditions.join(' AND ')
       : '';
 
+    // Keep gateway orders separate from reviewable manual receipt IDs.
+    const sources = `(
+      SELECT id,user_id,amount,CONVERT(utr USING utf8mb4) COLLATE utf8mb4_unicode_ci AS utr,
+        CAST(status AS CHAR CHARACTER SET utf8mb4) COLLATE utf8mb4_unicode_ci AS status,
+        created_at,reviewed_at,NULL AS order_id
+      FROM manual_payment_requests
+      UNION ALL
+      SELECT d.id,d.user_id,d.amount,CONVERT(d.gateway_txn_id USING utf8mb4) COLLATE utf8mb4_unicode_ci,
+        CASE WHEN d.status='success' AND d.ledger_txn_id IS NOT NULL THEN 'approved'
+             WHEN d.status IN ('failed','rejected','expired') THEN 'rejected' ELSE 'pending' END,
+        d.created_at,IF(d.status IN ('pending','created'),NULL,d.updated_at),d.order_id
+      FROM deposits d JOIN payment_providers g ON g.id=d.provider_id WHERE g.code='rynpp'
+    ) p`;
     const [deposits] = await pool.query(
       `SELECT
          p.id,
+         p.order_id,
          p.user_id,
          u.public_id,
          u.mobile,
@@ -897,13 +908,13 @@ router.get(
          p.status,
          p.created_at,
          p.reviewed_at
-       FROM manual_payment_requests p
+       FROM ${sources}
        LEFT JOIN trc20_receipts r
-         ON r.request_id=p.id
+         ON p.order_id IS NULL AND r.request_id=p.id
        JOIN users u
          ON u.id=p.user_id
        ${where}
-       ORDER BY p.id DESC
+       ORDER BY p.created_at DESC,p.id DESC,p.order_id DESC
        LIMIT 20 OFFSET ?`,
       [...args, (page - 1) * 20]
     );
@@ -914,19 +925,19 @@ router.get(
          COALESCE(SUM(status='pending'),0) AS pending,
          COALESCE(SUM(status='approved'),0) AS approved,
          COALESCE(SUM(status='rejected'),0) AS rejected
-       FROM manual_payment_requests`
+       FROM ${sources}`
     );
 
     const [[{ total }]] = await pool.query(
       `SELECT COUNT(*) total
-       FROM manual_payment_requests p
+       FROM ${sources}
        JOIN users u ON u.id=p.user_id
        ${where}`,
       args
     );
 
     res.json({
-      deposits,
+      deposits:deposits.map(row=>row.order_id ? {...row,id:row.order_id,gateway:'rynpp'} : row),
       page,
       total,
       counts

@@ -126,7 +126,7 @@ router.post('/requests', safe(async (req, res) => {
 
   if (error) {
     return res.status(400).json({
-      error: 'Enter a valid UTR and an amount of at least ₹1.'
+      error: 'Enter a valid UTR and an amount of at least ₹100.'
     });
   }
 
@@ -220,7 +220,7 @@ router.get('/requests', safe(async (req, res) => {
   if (!req.user.viewer && process.env.APPROVED_LIVE_PAYMENT_PROVIDER==='rynpp') {
     const [orders]=await pool.query(
       `SELECT d.order_id id, d.amount, d.gateway_txn_id utr, 'rynpp' gateway,
-        IF(d.status='success','approved',d.status) status,d.created_at,
+        IF(d.status='success' AND d.ledger_txn_id IS NOT NULL,'approved',d.status) status,d.created_at,
         IF(d.status='success',d.updated_at,NULL) reviewed_at
        FROM deposits d JOIN payment_providers p ON p.id=d.provider_id
        WHERE p.code='rynpp' AND d.user_id=? ORDER BY d.created_at DESC LIMIT 100`,[req.user.sub]);
@@ -269,13 +269,12 @@ router.get('/requests/:id', safe(async (req, res) => {
 router.get('/summary', safe(async (req, res) => {
   const [[summary]] = await pool.query(
     `SELECT
-       COALESCE(SUM(CASE WHEN status='approved'
-         THEN amount ELSE 0 END), 0) AS verified_total,
-       COALESCE(SUM(CASE WHEN status='pending'
-         THEN amount ELSE 0 END), 0) AS pending_total
-     FROM manual_payment_requests m
-     WHERE user_id=?`,
-    [req.user.sub]
+       (SELECT COALESCE(SUM(amount),0) FROM wallet_ledger
+         WHERE user_id=? AND type='deposit' AND direction='credit' AND bucket='main') AS verified_total,
+       (SELECT COALESCE(SUM(amount),0) FROM manual_payment_requests WHERE user_id=? AND status='pending') +
+       (SELECT COALESCE(SUM(d.amount),0) FROM deposits d JOIN payment_providers g ON g.id=d.provider_id
+         WHERE d.user_id=? AND g.code='rynpp' AND d.status='pending') AS pending_total`,
+    [req.user.sub,req.user.sub,req.user.sub]
   );
 
   res.json({

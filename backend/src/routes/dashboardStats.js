@@ -12,16 +12,18 @@ module.exports = async function dashboardStats(query,today) {
   const paid = "status IN ('completed','paid','successful','success')";
   const [totals] = await query(`SELECT
     (SELECT SUM(balance) FROM wallets) AS balance,
-    (SELECT SUM(amount) FROM manual_payment_requests WHERE status='pending') pendingAmount,
-    (SELECT SUM(amount) FROM manual_payment_requests WHERE status='approved') approvedAmount,
+    (SELECT COALESCE(SUM(amount),0) FROM manual_payment_requests WHERE status='pending') +
+    (SELECT COALESCE(SUM(d.amount),0) FROM deposits d JOIN payment_providers g ON g.id=d.provider_id
+      WHERE g.code='rynpp' AND d.status='pending') pendingAmount,
+    (SELECT SUM(amount) FROM wallet_ledger WHERE bucket='main' AND type='deposit' AND direction='credit') approvedAmount,
     (SELECT COUNT(*) FROM withdrawal_requests WHERE status IN ('pending','approved','processing')) requests,
     (SELECT SUM(amount) FROM withdrawal_requests WHERE ${paid}) withdrawn`);
   const ledger = await query(`SELECT ${day('created_at')} day,
     SUM(IF(type='bet' AND direction='debit',amount,0)) bets,
     SUM(IF(type='win' AND direction='credit',amount,0)) wins
     FROM wallet_ledger WHERE bucket='main' AND created_at>=? AND type IN ('bet','win') GROUP BY day`,[since]);
-  const deposits = await query(`SELECT ${day('reviewed_at')} day,SUM(amount) deposits
-    FROM manual_payment_requests WHERE status='approved' AND reviewed_at>=? GROUP BY day`,[since]);
+  const deposits = await query(`SELECT ${day('created_at')} day,SUM(amount) deposits
+    FROM wallet_ledger WHERE bucket='main' AND type='deposit' AND direction='credit' AND created_at>=? GROUP BY day`,[since]);
   const withdrawals = await query(`SELECT ${day('reviewed_at')} day,SUM(amount) withdrawals
     FROM withdrawal_requests WHERE ${paid} AND reviewed_at>=? GROUP BY day`,[since]);
   const daily = week.map(date=>{

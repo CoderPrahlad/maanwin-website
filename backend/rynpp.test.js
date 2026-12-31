@@ -60,6 +60,20 @@ test('deposit verification uses authenticated lookup, enforces ownership and cre
 });
 
 
+test('background reconciliation waits for verified success and survives duplicate callbacks',async t=>{
+  const state=fixture(t);
+  let confirmed=false;
+  t.mock.method(global,'fetch',async()=>({ok:true,json:async()=>confirmed?result:{status:'PENDING'}}));
+  await ryn.reconcile();
+  assert.equal(state.balance,0);
+  confirmed=true;
+  await ryn.reconcile();
+  assert.equal(state.deposit,'success');
+  await ryn.verify(order);
+  assert.equal(state.balance,250);
+  assert.equal(state.entries,1);
+});
+
 test('checkout supplies the deposit callback automatically',async t=>{
   fixture(t);
   const send=t.mock.method(global,'fetch',async(url,{body})=>{
@@ -212,13 +226,13 @@ test('admin cannot trigger a gateway withdrawal even with a stale feature flag',
   assert.equal(send.mock.callCount(),0);
 });
 
-test('INR checkout accepts one rupee and rejects 99 paise',async t=>{
+test('INR checkout accepts INR 100 and rejects INR 99.99',async t=>{
   fixture(t);
   const send=t.mock.method(global,'fetch',async(url,{body})=>{
-    assert.equal(body.get('amount'),'1.00');
-    return {ok:true,json:async()=>({status:true,data:{orderId:body.get('order_id'),amount:'1.00',payment_url:'https://www.rynpp.com/pay/test'}})};
+    assert.equal(body.get('amount'),'100.00');
+    return {ok:true,json:async()=>({status:true,data:{orderId:body.get('order_id'),amount:'100.00',payment_url:'https://www.rynpp.com/pay/test'}})};
   });
-  await assert.rejects(ryn.create(3,'0.99'),/Invalid deposit amount/);
-  await ryn.create(3,'1');
+  await assert.rejects(ryn.create(3,'99.99'),/Invalid deposit amount/);
+  await ryn.create(3,'100');
   assert.equal(send.mock.callCount(),1);
 });

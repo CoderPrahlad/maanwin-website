@@ -1,4 +1,4 @@
-const minimumDeposit = 1;
+const minimumDeposit = 100;
 const withdrawalThreshold = 1000;
 
 async function depositGap(db, userId) {

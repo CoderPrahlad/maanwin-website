@@ -257,7 +257,7 @@ function adjustmentKey(){
 }
 
 function Members({owner,superAdmin,readOnly,can,records,report,focus}){
-  const [page,setPage]=useState(1),[q,search]=useState(''),[status,filter]=useState(['active','blocked','pending','approved','rejected'].includes(focus)?focus:records&&!report?'pending':'all');
+  const [page,setPage]=useState(1),[q,search]=useState(''),[status,filter]=useState(['active','blocked','pending','approved','rejected'].includes(focus)?focus:'all');
   const [selected,open]=useState(null),[notice,say]=useState(''),[busy,wait]=useState(false);
   const [passwordUser,setPasswordUser]=useState(null);
   const path=records?'/deposits?q=':'/users?search=';
@@ -322,7 +322,7 @@ function Members({owner,superAdmin,readOnly,can,records,report,focus}){
           <td>{u.viewer_id ? <strong style={{color:'var(--primary)',whiteSpace:'nowrap'}}>{u.mobile}</strong> : <>&mdash;</>}</td>
         </>}<td><StatusBadge value={u.status}/></td>
         <td style={{whiteSpace:"normal",overflowWrap:"anywhere",maxWidth:320}}>{u.usdt&&<><strong>{u.usdt} USDT · TRC20</strong><small>To {u.address}</small>{can("records.review")&&<Receipt id={u.id}/>}<br/>TxID </>}{records?u.utr:date(u.created_at)}{records&&<><small>{date(u.created_at)}</small>{u.reviewed_at&&<small>Reviewed · {date(u.reviewed_at)}</small>}</>}</td>
-        <td>{records?(!report&&u.status==='pending'&&can('records.review')?['approve','reject'].map(a=><button key={a} disabled={busy||readOnly}
+        <td>{records&&u.gateway ? <><strong>RynPay · {u.status==='approved'?'Auto credited':u.status}</strong><small style={{overflowWrap:'anywhere'}}>{u.order_id}</small></> : records?(!report&&u.status==='pending'&&can('records.review')?['approve','reject'].map(a=><button key={a} disabled={busy||readOnly}
           onClick={()=>act('/deposits/'+u.id,'PATCH',{action:a},a+' '+money(u.amount)+' for '+u.public_id+'?')}>{a}</button>):'—'):
           <><button onClick={()=>open(u.id)}>Profile</button>
           {(owner||readOnly)&&['active','blocked'].includes(u.status)&&<>

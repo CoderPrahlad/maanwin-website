@@ -160,4 +160,31 @@ async function verify(order,user) {
   });
 }
 
-module.exports={provider,create,verify,proof};
+// Rotate through recent unpaid orders without holding DB connections during HTTP calls.
+async function reconcile(cursor=0) {
+  const account=await gateway(pool,true);
+  if (!account) return 0;
+  const [rows]=await pool.query(
+    `SELECT id,order_id FROM deposits
+     WHERE provider_id=? AND status='pending' AND id>?
+       AND created_at BETWEEN NOW()-INTERVAL 1 HOUR AND NOW()-INTERVAL 15 SECOND
+     ORDER BY id LIMIT 8`,[account.id,cursor]);
+  for(let i=0;i<rows.length;i+=2){
+    const results=await Promise.allSettled(rows.slice(i,i+2).map(row=>verify(row.order_id)));
+    if(results.some(r=>r.status==='rejected'))console.warn('[rynpp] pending verification deferred');
+  }
+  return rows.length===8 ? rows.at(-1).id : 0;
+}
+
+function startReconciliation(){
+  if(process.env.NODE_ENV!=='production'||process.env.APPROVED_LIVE_PAYMENT_PROVIDER?.trim()!=='rynpp')return;
+  let cursor=0;
+  async function tick(){
+    try {cursor=await reconcile(cursor);}
+    catch {console.warn('[rynpp] pending order scan unavailable');}
+    finally {setTimeout(tick,30000).unref();}
+  }
+  setTimeout(tick,15000).unref();
+}
+
+module.exports={provider,create,verify,proof,reconcile,startReconciliation};

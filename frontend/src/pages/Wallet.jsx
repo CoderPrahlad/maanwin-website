@@ -8,7 +8,7 @@ import { MemberPage, Panel, when, useRemote } from '../components/Member';
 import './Wallet.css';
 import client from '../api/client';
 
-const AMOUNTS = [1,200,400,500,600,700,800,1500,2000,3000,5000];
+const AMOUNTS = [100,200,400,500,600,700,800,1500,2000,3000,5000];
 
 const PAYMENT_METHODS = [
   { id: 'upi-qr', label: 'UPI-QR', mode: 'qr' },
@@ -211,11 +211,11 @@ function ArWalletInfo() {
 }
 
 const CHANNELS = [
-  { id: 'sg-pay', name: 'SG-pay', range: 'Balance:1 - 50K' },
-  { id: 'tb-pay', name: 'TB-pay', range: 'Balance:1 - 50K' },
-  { id: 'lg-pay', name: 'LG-pay', range: 'Balance:1 - 50K' },
-  { id: 'fast-upipay', name: 'FAST-UPIPay', range: 'Balance:1 - 50K' },
-  { id: 'yaya-apppay', name: 'YaYa-APPpay', range: 'Balance:1 - 50K' }
+  { id: 'sg-pay', name: 'SG-pay', range: 'Balance:100 - 50K' },
+  { id: 'tb-pay', name: 'TB-pay', range: 'Balance:100 - 50K' },
+  { id: 'lg-pay', name: 'LG-pay', range: 'Balance:100 - 50K' },
+  { id: 'fast-upipay', name: 'FAST-UPIPay', range: 'Balance:100 - 50K' },
+  { id: 'yaya-apppay', name: 'YaYa-APPpay', range: 'Balance:100 - 50K' }
 ];
 
 const money = value => value == null ? '—' :
@@ -234,7 +234,7 @@ const isValidAmount = value => {
 
   return /^\d+(\.\d{1,2})?$/.test(text) &&
     Number.isFinite(number) &&
-    number >= 1 &&
+    number >= 100 &&
     number <= 50000;
 };
 
@@ -364,6 +364,67 @@ export default function Wallet() {
   const [gatewayBusy,setGatewayBusy]=useState('');
   const [gatewayNotice,setGatewayNotice]=useState('');
   const [intent,setIntent]=useState(null);
+  const [tracking,track]=useState(()=>{
+    try { return sessionStorage.getItem('rynpp:checkout'); } catch { return null; }
+  });
+  const trackedStatus=requests.find(item=>item.gateway==='rynpp'&&item.id===tracking)?.status;
+  function rememberOrder(order){
+    track(order);
+    try {
+      if(order)sessionStorage.setItem('rynpp:checkout',order);
+      else sessionStorage.removeItem('rynpp:checkout');
+    } catch { /* In-memory tracking still works. */ }
+  }
+  function finishOrder(order,status){
+    setIntent(current=>current?.order===order?null:current);
+    rememberOrder(null);
+    setGatewayNotice(status==='success'?'Payment successful. Wallet credited.':'Payment status: '+status);
+    load();
+  }
+  useEffect(()=>{
+    if(!tracking || isDemo || gatewayBusy)return;
+    if(trackedStatus==='approved'){
+      finishOrder(tracking,'success');
+      return;
+    }
+    if(['failed','expired','rejected'].includes(trackedStatus)){
+      finishOrder(tracking,trackedStatus);
+      return;
+    }
+    if(!intent || intent.order!==tracking)return;
+    const controller=new AbortController();
+    let timer,running=false,attempts=0;
+    async function check(){
+      if(running || document.hidden || controller.signal.aborted || attempts>=40)return;
+      clearTimeout(timer);
+      running=true;
+      attempts++;
+      try{
+        const {data}=await client.post('/payments/rynpp/verify',{order:tracking},
+          {signal:controller.signal,timeout:15000});
+        if(controller.signal.aborted)return;
+        if(['success','failed','rejected','expired'].includes(data.status)){
+          finishOrder(tracking,data.status);
+          return;
+        }
+      } catch(e){
+        if(controller.signal.aborted)return;
+        if([403,404,409].includes(e.response?.status)){
+          setGatewayNotice('Verification needs review. Check payment history before paying again.');
+          attempts=40;
+          return;
+        }
+      } finally {running=false;}
+      if(attempts<40)timer=setTimeout(check,attempts<10?5000:15000);
+    }
+    timer=setTimeout(check,4000);
+    document.addEventListener('visibilitychange',check);
+    return ()=>{
+      clearTimeout(timer);
+      controller.abort();
+      document.removeEventListener('visibilitychange',check);
+    };
+  },[tracking,trackedStatus,intent,isDemo,gatewayBusy]);
   async function runGateway(check=false) {
     if(gatewayBusy || isDemo || (check ? !(intent?.order || pendingOrder) : (!online || usdt || arpay || !isValidAmount(amount))))return;
     setGatewayBusy(check?'checking':'opening');
@@ -371,11 +432,15 @@ export default function Wallet() {
     try {
       if(check){
         const {data}=await client.post('/payments/rynpp/verify',{order:intent?.order || pendingOrder});
-        if(data.status==='success')setIntent(null);
-        setGatewayNotice(data.status==='success'?'Payment confirmed.':'Payment status: '+data.status);
+        if(data.status==='success'){
+          finishOrder(intent?.order || pendingOrder,'success');
+          return;
+        }
+        setGatewayNotice('Payment status: '+data.status);
         load();
       }else{
         const {data}=await client.post('/payments/rynpp/orders',{amount});
+        if(data.order)rememberOrder(data.order);
         if(data.url) window.location.assign(data.url);
         else if(data.upi && data.order){
           const QR=await import('qrcode');
@@ -439,7 +504,7 @@ export default function Wallet() {
     setError('');
 
     if (!isValidAmount(amount)) {
-      setError('Enter an amount between ₹1 and ₹50,000.');
+      setError('Enter an amount between ₹100 and ₹50,000.');
       return;
     }
 
@@ -951,7 +1016,7 @@ export default function Wallet() {
         <BalanceCards balance={balance} bonus={wallet.data?.bonus_balance} demo={isDemo} refresh={load} busy={loading||wallet.refreshing}/>
         {!arpay&&!usdt&&<>
         <section className="wallet-block pay-inr">
-          <h2 className="amount-title">Deposit amount: Min: ₹1 Max: ₹50,000</h2>
+          <h2 className="amount-title">Deposit amount: Min: ₹100 Max: ₹50,000</h2>
           <p>Withdrawals require ₹1,000 in total approved deposits.</p>
           <div className="wallet-presets">
             {AMOUNTS.map(v => (
@@ -970,14 +1035,14 @@ export default function Wallet() {
             <input
               aria-label="Deposit amount"
               inputMode="decimal"
-              placeholder="₹1.00 – ₹50,000.00"
+              placeholder="₹100.00 – ₹50,000.00"
               value={amount}
               onChange={e => { setAmount(e.target.value); setError(''); }}
             />
             <button type="button" disabled={!amount} aria-label="Clear amount" onClick={() => setAmount('')}>×</button>
           </div>
           {amount && !isValidAmount(amount) && (
-            <p role="alert">Enter ₹1 to ₹50,000 with up to two decimals.</p>
+            <p role="alert">Enter ₹100 to ₹50,000 with up to two decimals.</p>
           )}
           {!isDemo && pendingOrder && <button type="button" disabled={!!gatewayBusy} onClick={()=>runGateway(true)}>
             {gatewayBusy==='checking'?'Checking payment...':'Check last RynPay payment'}
@@ -989,6 +1054,7 @@ export default function Wallet() {
           <p>Pay {money(intent.amount)} once using this order’s QR or your UPI app.</p>
           <img src={intent.image} alt="RynPay payment QR" style={{width:260,maxWidth:'100%',margin:'12px auto'}}/>
           <p style={{overflowWrap:'anywhere'}}>Order {intent.order}</p>
+          <p role="status">Waiting for payment confirmation. Your balance will refresh automatically.</p>
           <a className="block p-3 text-center" href={intent.upi}>Open UPI app</a>
           <button type="button" disabled={!!gatewayBusy} className="w-full p-3" onClick={()=>runGateway(true)}>
             {gatewayBusy?'Checking…':'Check payment status'}
