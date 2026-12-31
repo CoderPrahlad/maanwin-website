@@ -4,6 +4,43 @@ import {LanguageButton,useLanguage} from '../Language';
 import SelfService from './SelfService';
 
 import {useSite} from '../components/Site';
+function matchLogoBackground({currentTarget:img}){
+  const canvas=document.createElement('canvas');
+  const size=32;
+  canvas.width=canvas.height=size;
+  const ctx=canvas.getContext('2d');
+  if(!ctx)return;
+  ctx.drawImage(img,0,0,size,size);
+  let pixels;
+  try{
+    pixels=ctx.getImageData(0,0,size,size).data;
+  }catch{
+    // Some external hosts block canvas reads.
+    return;
+  }
+  const edge=[[],[],[]];
+  let light=0,weight=0;
+  for(let i=0;i<size*size;i++){
+    const x=i%size,y=Math.floor(i/size);
+    const [r,g,b,a]=pixels.subarray(i*4,i*4+4);
+    light+=a*(0.2126*r+0.7152*g+0.0722*b);
+    weight+=a;
+    if(a>235 && (x===0||y===0||x===size-1||y===size-1)){
+      edge[0].push(r);
+      edge[1].push(g);
+      edge[2].push(b);
+    }
+  }
+  // Ignore stray lettering at the edges. For transparent logos,
+  // choose a contrasting background based on the visible pixels.
+  if(edge[0].length>=size*2){
+    const rgb=edge.map(values=>values.sort((a,b)=>a-b)[Math.floor(values.length/2)]);
+    img.style.backgroundColor='rgb('+rgb.join(',')+')';
+  }else if(weight){
+    img.style.backgroundColor=light/weight<125?'#f5f6fa':'#101420';
+  }
+}
+
 export function AuthHeader({back,title}){
   const {site}=useSite();
   const location=useLocation();
@@ -21,7 +58,7 @@ export function AuthHeader({back,title}){
       </svg>
     </Link>
     <div className="auth-brand">
-      <img src={site.logo||"/images/maanwin/app.webp"} alt={site.title}/>
+      <img key={site.logo} onLoad={matchLogoBackground} src={site.logo||"/images/maanwin/app.webp"} alt={site.title}/>
     </div>
     <small className="account-origin">{site.title} account</small>
     <Link className="auth-help" aria-label="Customer Service" aria-haspopup="dialog"
