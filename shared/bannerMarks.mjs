@@ -20,6 +20,7 @@ const placements={
 for(let n=5;n<=13;n++)placements['promo'+n]??=[promoLogo];
 
 export function automaticMarks(slot,site,uploaded){
+  if(site?.autoBranding===false)return [];
   if(uploaded||!site||(!site.logo&&/^maan[. ]?win$/i.test(site.title||'Maan Win')))return [];
   return placements[slot]||[];
 }

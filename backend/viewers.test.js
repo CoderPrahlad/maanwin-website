@@ -89,6 +89,9 @@ test('Member sign-up, branding and linked viewer',async t=>{
     const save=(key,body)=>call('/admin/studio/pages/'+key,owner,body,200,'PUT');
     await save('site',{title:'Test Club'});
     await save('site',{logo:url});
+    await save('site',{autoBranding:false});
+    assert.deepEqual((await call('/games/site')).site,{title:'Test Club',logo:url,autoBranding:false});
+    await save('site',{autoBranding:true});
     await save('splash',{enabled:true,image:url,frequency:'session'});
     await save('bannerArt',{slots:url});
     await save('bannerArt',{lottery:url});
@@ -99,7 +102,7 @@ test('Member sign-up, branding and linked viewer',async t=>{
     await save('bannerArt',{promo3Marks:[]});
     await call('/admin/studio/pages/bannerArt',owner,{slide1Marks:[{...box,x:99}]},400,'PUT');
     const site=await call('/games/site');
-    assert.deepEqual(site.site,{title:'Test Club',logo:url});
+    assert.deepEqual(site.site,{title:'Test Club',logo:url,autoBranding:true});
     assert.deepEqual(site.bannerArt,{slots:url,lottery:url,slide1:url,promo3:'',referral:url,slide1Marks:[box],promo3Marks:[]});
     assert.equal(site.splash.frequency,'session');
     assert.equal(site.splash.image,url);

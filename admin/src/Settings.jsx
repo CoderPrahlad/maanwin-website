@@ -81,6 +81,19 @@ export function HomeArt({splash=false,logo=false,readOnly=false}){
   const preview=logo?logoFor({logo:value}):value||artwork[slot]?.[2]||noticeArt[slot];
   const enabled=draft.enabled??current.enabled??true;
   const frequency=draft.frequency??current.frequency??'load';
+  const autoBranding=draft.autoBranding??state.data?.site?.autoBranding??true;
+  async function toggleBranding(){
+    if(readOnly||busy)return;
+    const next=!autoBranding;
+    wait(true);say('');
+    try{
+      await api('/studio/pages/site',{method:'PUT',body:JSON.stringify({autoBranding:next})});
+      edit(d=>({...d,autoBranding:next}));
+      state.reload();
+      window.dispatchEvent(new Event('club:branding'));
+      say('Automatic branding is now '+(next?'on.':'off.'));
+    }catch(err){say(err.message);}finally{wait(false);}
+  }
   const siteName=draft.title??current.title??'Maan Win';
   const title=logo?'Site name & logo':splash?'Splash screen':artwork[slot]?.[1]||bannerNames[slot];
   const label=logo?'logo':splash?'splash image':'banner';
@@ -132,6 +145,15 @@ export function HomeArt({splash=false,logo=false,readOnly=false}){
           <h3>{title}</h3>
           <p>{help}</p>
           {defaults.length>0&&<p>{savedMarks===undefined?'Site branding is applied automatically.':'Using your saved branding positions.'}</p>}
+          {logo&&<div style={{marginBottom:18}}>
+            <button type="button" role="switch" aria-label="Automatic banner branding" aria-checked={autoBranding}
+              disabled={readOnly||busy} onClick={toggleBranding}
+              style={{display:'flex',alignItems:'center',gap:12,padding:'10px 14px',color:'white',background:'#162339',border:'1px solid #415575',borderRadius:10}}>
+              Automatic banner branding
+              <strong style={{background:autoBranding?'#087354':'#49546a',padding:'4px 12px',borderRadius:20}}>{autoBranding?'ON':'OFF'}</strong>
+            </button>
+            <p>Applies the site logo and name to built-in banners and Promo images. Saves immediately. Manual boxes and uploaded images stay unchanged.</p>
+          </div>}
           {logo&&<label style={{display:'grid',gap:8,marginBottom:16}}>Site name
             <input required maxLength={60} pattern=".*\S.*" disabled={readOnly||busy} value={siteName}
               onChange={e=>{edit({...draft,title:e.target.value});say('');}}/>

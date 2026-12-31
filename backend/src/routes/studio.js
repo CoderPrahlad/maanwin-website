@@ -21,7 +21,7 @@ const markFields=Object.fromEntries(Object.keys(artwork).map(key=>[key+'Marks',m
 const groups={
   splash:{image:upload,enabled:Joi.boolean(),frequency:Joi.string().valid('load','session','once')},
   bannerArt:{...markFields,...Object.fromEntries(Object.keys(artwork).map(key=>[key,upload])),slots:upload,lottery:upload,popular:upload,original:upload,mini:upload,sports:upload,welcome:upload,invite:upload},
-  site:{title:Joi.string().trim().max(60),logo:image,favicon:image,support:text,social:Joi.string().uri({scheme:['https']}).max(250).allow(''),terms:text,privacy:text,maintenance:text},
+  site:{autoBranding:Joi.boolean(),title:Joi.string().trim().max(60),logo:image,favicon:image,support:text,social:Joi.string().uri({scheme:['https']}).max(250).allow(''),terms:text,privacy:text,maintenance:text},
   theme:{accent:color,panel:color,background:color},
   adminTheme:{accent:color,panel:color,background:color},
   promotions:{headline:text,description:text,art:image},
