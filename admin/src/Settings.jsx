@@ -5,6 +5,7 @@ import HzuraSandbox from './HzuraSandbox';
 import {useApi,Load} from './Users';
 
 import {when} from '../../shared/ist.mjs';
+import BannerEditor from './BannerEditor';
 import artwork from '../../shared/bannerArt.json';
 import {noticeArt} from '../../shared/noticeArt.mjs';
 // Keep requests inside the existing 1 MB JSON limit, including base64 overhead.
@@ -71,6 +72,8 @@ export function HomeArt({splash=false,logo=false,readOnly=false}){
   const [message,say]=useState('');
   const section=logo?'site':splash?'splash':'bannerArt';
   const current=state.data?.[section]||{};
+  const markKey=slot+'Marks';
+  const marks=draft[markKey]??current[markKey]??[];
   const value=draft[slot]??current[slot]??'';
   const preview=logo?logoFor({logo:value}):value||artwork[slot]?.[2]||noticeArt[slot];
   const enabled=draft.enabled??current.enabled??true;
@@ -79,7 +82,7 @@ export function HomeArt({splash=false,logo=false,readOnly=false}){
   const title=logo?'Site name & logo':splash?'Splash screen':artwork[slot]?.[1]||bannerNames[slot];
   const label=logo?'logo':splash?'splash image':'banner';
   const help=logo?'A transparent PNG or WebP works best. Used on the player site and in admin.':
-        artwork[slot]?artwork[slot][0]+' · '+(slot.startsWith('slide')?'Recommended size 1280 × 600.':artwork[slot][0]==='Promo banners'?'Recommended size 690 × 280.':'Match the original image shape.')+' Upload a complete image with your branding.':
+        artwork[slot]?artwork[slot][0]+' · '+(slot.startsWith('slide')?'Recommended size 1280 × 600.':artwork[slot][0]==='Promo banners'?'Recommended size 690 × 280.':'Match the original image shape.')+' Edit branding on the preview or upload a replacement.':
     noticeArt[slot]?'Home popup · 864 x 1152 px (3:4 portrait). Include the Confirm button at the bottom center as shown in the preview.':
     splash?'Portrait · 900 × 1600 recommended. Keep the bottom clear for your logo and the Enter button.':
     'Landscape · 1260 × 500 recommended. The original category link stays in place. Scheduled banners take priority while active.';
@@ -89,6 +92,7 @@ export function HomeArt({splash=false,logo=false,readOnly=false}){
     wait(true);say('');
     try{
       const data=logo?{title:siteName.trim(),logo:value}:splash?{image:value,enabled,frequency}:{[slot]:value};
+      if(artwork[slot]&&draft[markKey]!==undefined)data[markKey]=marks;
       await api('/studio/pages/'+section,{method:'PUT',body:JSON.stringify(data)});
       state.reload();
       window.dispatchEvent(new Event('club:branding'));
@@ -113,10 +117,13 @@ export function HomeArt({splash=false,logo=false,readOnly=false}){
           </label>
       </div>}
       <div className="brand-editor">
+        {artwork[slot]?<BannerEditor key={slot} slot={slot} src={preview} title={title}
+          site={{title:state.data.site?.title,logo:logoFor(state.data.site)}} marks={marks}
+          disabled={busy||readOnly} change={boxes=>{edit(d=>({...d,[markKey]:boxes}));say('');}}/>:
         <div className={'brand-preview '+section} style={artwork[slot]?.[0]==='Promo icons'?{aspectRatio:'1',maxWidth:140,marginInline:'auto'}:noticeArt[slot]?{aspectRatio:"3 / 4",maxWidth:360,marginInline:"auto"}:undefined}>
           {preview?<img src={preview} alt={title+' preview'} referrerPolicy="no-referrer"/>:
             <span>{logo?'Maan Win':'Default · '+title}</span>}
-        </div>
+        </div>}
         <div>
           <small>{value?'Custom image':'Built-in artwork'}</small>
           <h3>{title}</h3>

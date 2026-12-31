@@ -10,9 +10,17 @@ const color=Joi.string().pattern(/^#[0-9A-Fa-f]{6}$/);
 const text=Joi.string().trim().max(4000).allow('');
 const upload=Joi.string().pattern(/^\/api\/games\/media\/[a-f0-9]{64}$/).allow('');
 const artwork=require('../../../shared/bannerArt.json');
+const position=Joi.number().min(0).max(100).required();
+const dimension=Joi.number().min(3).max(100).required();
+const marks=Joi.array().max(8).items(Joi.object({
+  type:Joi.string().valid('logo','name','text','cover').required(),
+  x:position,y:position,w:dimension,h:dimension,
+  bg:color.required(),fg:color.required(),text:Joi.string().max(80).allow('').required()
+}).custom((box,helpers)=>box.x+box.w>100||box.y+box.h>100?helpers.error('any.invalid'):box));
+const markFields=Object.fromEntries(Object.keys(artwork).map(key=>[key+'Marks',marks]));
 const groups={
   splash:{image:upload,enabled:Joi.boolean(),frequency:Joi.string().valid('load','session','once')},
-  bannerArt:{...Object.fromEntries(Object.keys(artwork).map(key=>[key,upload])),slots:upload,lottery:upload,popular:upload,original:upload,mini:upload,sports:upload,welcome:upload,invite:upload},
+  bannerArt:{...markFields,...Object.fromEntries(Object.keys(artwork).map(key=>[key,upload])),slots:upload,lottery:upload,popular:upload,original:upload,mini:upload,sports:upload,welcome:upload,invite:upload},
   site:{title:Joi.string().trim().max(60),logo:image,favicon:image,support:text,social:Joi.string().uri({scheme:['https']}).max(250).allow(''),terms:text,privacy:text,maintenance:text},
   theme:{accent:color,panel:color,background:color},
   adminTheme:{accent:color,panel:color,background:color},

@@ -94,9 +94,13 @@ test('Member sign-up, branding and linked viewer',async t=>{
     await save('bannerArt',{lottery:url});
     await save('bannerArt',{slide1:url,promo3:url,referral:url});
     await save('bannerArt',{promo3:''});
+    const box={type:'logo',x:5,y:6,w:26,h:16,bg:'#101420',fg:'#ffffff',text:''};
+    await save('bannerArt',{slide1Marks:[box],promo3Marks:[{...box,type:'name'}]});
+    await save('bannerArt',{promo3Marks:[]});
+    await call('/admin/studio/pages/bannerArt',owner,{slide1Marks:[{...box,x:99}]},400,'PUT');
     const site=await call('/games/site');
     assert.deepEqual(site.site,{title:'Test Club',logo:url});
-    assert.deepEqual(site.bannerArt,{slots:url,lottery:url,slide1:url,promo3:'',referral:url});
+    assert.deepEqual(site.bannerArt,{slots:url,lottery:url,slide1:url,promo3:'',referral:url,slide1Marks:[box],promo3Marks:[]});
     assert.equal(site.splash.frequency,'session');
     assert.equal(site.splash.image,url);
   });

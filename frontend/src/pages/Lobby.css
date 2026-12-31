@@ -160,6 +160,8 @@
 .promo-page nav button {flex:1;font-size:calc(3.5 * var(--u));padding:3% 0;background:#1c2638;border-radius:12px;border:1px solid #354258}
 .promo-page nav button[aria-pressed=true] {background:linear-gradient(#543617,#33241c);border-color:#ffa02c;color:#ffbb57}
 .promo-page nav img {width:34%;height:calc(10 * var(--u));object-fit:contain;margin:0 auto 6px}
+.promo-page nav .banner-mark-frame img {width:100%;height:100%;margin:0}
+.banner-mark-frame > img {display:block}
 .promo-page>p {font-size:12px;color:#a8bad2;margin:4%}
 .promo-banner {display:block;position:relative;width:92%;margin:0 4% 4%;border-radius:10px;border:1px solid #546477;overflow:hidden}
 .promo-banner img {width:100%;aspect-ratio:690/280}
