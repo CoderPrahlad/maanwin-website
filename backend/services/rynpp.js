@@ -46,6 +46,36 @@ async function send(path, fields, token) {
   reject(502,'RynPay response unavailable. Check the order before retrying.');
 }
 
+function checkoutUrl(result,data) {
+  function blocked(reason,message) {
+    const ref=crypto.randomBytes(5).toString('hex');
+    // Only fixed categories and a locally generated reference enter the logs.
+    console.warn('[rynpp.checkout]',{ref,reason});
+    reject(502,message+' Ref '+ref);
+  }
+  const link=[data.payment_url,data.paymentUrl,data.checkout_url,data.checkoutUrl,
+    result.payment_url,result.paymentUrl,result.checkout_url,result.checkoutUrl]
+    .find(value=>typeof value==='string' && value.trim())?.trim();
+  if (!link) blocked('missing_link','RynPay created the order but did not return a checkout URL. Check your order before retrying.');
+  let url;
+  try {
+    // Resolve only root-relative paths against the provider, never against the member site.
+    url=link.startsWith('/') && !link.startsWith('//')
+      ? new URL(link,'https://www.rynpp.com') : new URL(link);
+  } catch {
+    blocked('malformed_link','RynPay returned a malformed checkout URL. Check your order before retrying.');
+  }
+  const unsupported='RynPay returned an unsupported checkout URL. Contact support.';
+  if (url.protocol!=='https:') blocked('non_https',unsupported);
+  if (url.username || url.password || /[\\\x00-\x1f]/.test(link)) blocked('unsafe_format',unsupported);
+  if (!['https://www.rynpp.com','https://rynpp.com'].includes(url.origin))
+    blocked(url.hostname.endsWith('.rynpp.com')?'unapproved_subdomain':'unapproved_origin',unsupported);
+  const route=url.pathname==='/' && url.hash.startsWith('#/') ? url.hash.slice(1) : url.pathname+url.search;
+  if (!/^\/(?:pay|payment|checkout)(?:\.php)?(?:\/[^/?#]|\/?\?[^?#])/i.test(route))
+    blocked(url.hash?'unsupported_fragment':'unsupported_path','RynPay returned an unsupported checkout path. Contact support.');
+  return url.href;
+}
+
 async function create(user, amount) {
   const cents=money(amount);
   if (!cents || cents<20000 || cents>5000000) reject(400,'Invalid deposit amount.');
@@ -65,15 +95,7 @@ async function create(user, amount) {
   for(const value of [data.amount,data.payAmount]){
     if(value!=null && value!=='' && money(value)!==cents) reject(502,'RynPay checkout amount mismatch. Do not pay this order.');
   }
-  const link=data.payment_url;
-  let url;
-  if(typeof link==='string') {
-    try {url=new URL(link);} catch {}
-  }
-  if (!url || !['https://www.rynpp.com','https://rynpp.com'].includes(url.origin) ||
-      url.username || url.password || !/^\/pay\/.+/.test(url.pathname))
-    reject(502,'RynPay returned a missing or unsupported checkout link. Contact support.');
-  return {order,url:url.href};
+  return {order,url:checkoutUrl(result,data)};
 }
 
 function proof(result, row) {

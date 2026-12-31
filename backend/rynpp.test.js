@@ -87,6 +87,35 @@ test('INR 500 checkout accepts alternate field names and only trusted payment li
   await assert.rejects(ryn.create(3,500),/mismatched order/);
 });
 
+test('checkout supports relative, query and hash routes while rejecting unsafe URLs',async t=>{
+  fixture(t);
+  const warnings=t.mock.method(console,'warn',()=>{});
+  let link;
+  t.mock.method(global,'fetch',async(url,{body})=>({ok:true,json:async()=>({
+    status:true,data:{orderId:body.get('order_id'),amount:500,paymentUrl:link}
+  })}));
+  for (link of ['/pay/demo','/pay?ref=demo','/payment.php?id=demo','/checkout/demo','/#/pay/demo']){
+    assert.equal((await ryn.create(3,500)).url,'https://www.rynpp.com'+link);
+  }
+  for(link of ['http://rynpp.com/pay/demo','https://user@rynpp.com/pay/demo',
+    'https://rynpp.com:8080/pay/demo','https://evil.example/pay/demo','javascript:alert(1)',
+    '//evil.example/pay/demo','/login?redirect=demo','/payroll/demo','/pay/','/pay/../login']){
+    await assert.rejects(ryn.create(3,500),/unsupported|malformed/);
+  }
+  link='';
+  await assert.rejects(ryn.create(3,500),/did not return/);
+  link='https://other.rynpp.com/pay/private-id?secret='+token;
+  await assert.rejects(ryn.create(3,500),error=>{
+    const [tag,detail]=warnings.mock.calls.at(-1).arguments;
+    assert.equal(tag,'[rynpp.checkout]');
+    assert.equal(detail.reason,'unapproved_subdomain');
+    assert.match(detail.ref,/^[a-f0-9]{10}$/);
+    assert.ok(error.message.includes(detail.ref));
+    assert.doesNotMatch(JSON.stringify([detail,error.message]),/private-id|fake-token|other\.rynpp/);
+    return true;
+  });
+});
+
 test('explicit rejection is not pending and provider secrets stay private',async t=>{
   const state=fixture(t);
   t.mock.method(global,'fetch',async()=>({ok:true,json:async()=>({status:false,message:'Invalid token '+token})}));
