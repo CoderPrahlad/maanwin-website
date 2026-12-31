@@ -5,6 +5,7 @@ import HzuraSandbox from './HzuraSandbox';
 import {useApi,Load} from './Users';
 
 import {when} from '../../shared/ist.mjs';
+import {automaticMarks} from '../../shared/bannerMarks.mjs';
 import BannerEditor from './BannerEditor';
 import artwork from '../../shared/bannerArt.json';
 import {noticeArt} from '../../shared/noticeArt.mjs';
@@ -73,8 +74,10 @@ export function HomeArt({splash=false,logo=false,readOnly=false}){
   const section=logo?'site':splash?'splash':'bannerArt';
   const current=state.data?.[section]||{};
   const markKey=slot+'Marks';
-  const marks=draft[markKey]??current[markKey]??[];
+  const savedMarks=draft[markKey]??current[markKey];
   const value=draft[slot]??current[slot]??'';
+  const defaults=automaticMarks(slot,state.data?.site,value);
+  const marks=savedMarks??defaults;
   const preview=logo?logoFor({logo:value}):value||artwork[slot]?.[2]||noticeArt[slot];
   const enabled=draft.enabled??current.enabled??true;
   const frequency=draft.frequency??current.frequency??'load';
@@ -118,7 +121,7 @@ export function HomeArt({splash=false,logo=false,readOnly=false}){
       </div>}
       <div className="brand-editor">
         {artwork[slot]?<BannerEditor key={slot} slot={slot} src={preview} title={title}
-          site={{title:state.data.site?.title,logo:logoFor(state.data.site)}} marks={marks}
+          site={state.data.site||{}} marks={marks}
           disabled={busy||readOnly} change={boxes=>{edit(d=>({...d,[markKey]:boxes}));say('');}}/>:
         <div className={'brand-preview '+section} style={artwork[slot]?.[0]==='Promo icons'?{aspectRatio:'1',maxWidth:140,marginInline:'auto'}:noticeArt[slot]?{aspectRatio:"3 / 4",maxWidth:360,marginInline:"auto"}:undefined}>
           {preview?<img src={preview} alt={title+' preview'} referrerPolicy="no-referrer"/>:
@@ -128,6 +131,7 @@ export function HomeArt({splash=false,logo=false,readOnly=false}){
           <small>{value?'Custom image':'Built-in artwork'}</small>
           <h3>{title}</h3>
           <p>{help}</p>
+          {defaults.length>0&&<p>{savedMarks===undefined?'Site branding is applied automatically.':'Using your saved branding positions.'}</p>}
           {logo&&<label style={{display:'grid',gap:8,marginBottom:16}}>Site name
             <input required maxLength={60} pattern=".*\S.*" disabled={readOnly||busy} value={siteName}
               onChange={e=>{edit({...draft,title:e.target.value});say('');}}/>

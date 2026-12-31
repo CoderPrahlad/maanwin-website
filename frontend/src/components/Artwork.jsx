@@ -1,17 +1,20 @@
-import {createElement} from 'react';
-import {bannerMarks} from '../../../shared/bannerMarks.mjs';
+import {createElement,useState} from 'react';
+import {automaticMarks,bannerMarks} from '../../../shared/bannerMarks.mjs';
 import artwork from '../../../shared/bannerArt.json';
 import {useSite} from './Site';
 import {localUpload} from './HomeImage';
 
 export function Artwork({slot,alt,...props}){
   const {bannerArt,site}=useSite();
+  const [failed,setFailed]=useState(null);
   if(!site.title)return null;
   const original=artwork[slot][2];
-  const src=localUpload(bannerArt?.[slot]);
-  const marks=bannerArt?.[slot+'Marks']||[];
-  const image=<img {...props} key={src||original} alt={alt} src={src||original} onError={event=>{
-    if(event.currentTarget.getAttribute('src')!==original)event.currentTarget.src=original;
+  const upload=localUpload(bannerArt?.[slot]);
+  const src=upload===failed?null:upload;
+  const saved=bannerArt?.[slot+'Marks'];
+  const marks=upload&&!src?automaticMarks(slot,site):saved??automaticMarks(slot,site,src);
+  const image=<img {...props} key={src||original} alt={alt} src={src||original} onError={()=>{
+    if(src)setFailed(src);
   }}/>;
   if(!marks.length)return image;
   const icon=artwork[slot][0]==='Promo icons';

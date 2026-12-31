@@ -4,6 +4,8 @@ import client from '../api/client';
 import '../pages/Home.css';
 import {useEffect,useRef,useState} from 'react';
 import useAuthStore from '../store/authStore';
+import {createElement} from 'react';
+import {automaticMarks,bannerMarks} from '../../../shared/bannerMarks.mjs';
 import {Art,useSite} from './Site';
 import {dateIST} from '../../../shared/ist.mjs';
 import './LoginOffers.css';
@@ -140,7 +142,7 @@ function DepositPreview(){
 }
 
 function LoginOffers({storageKey,close,invite}){
-  const {bannerArt}=useSite();
+  const {bannerArt,site}=useSite();
   const [welcome,showWelcome]=useState(false);
   const [hidden,setHidden]=useState(false);
   const [failed,setFailed]=useState(false);
@@ -159,7 +161,10 @@ function LoginOffers({storageKey,close,invite}){
       {welcome?<Art key="welcome" src={bannerArt?.welcome} alt="Welcome" fallback={<DepositPreview/>}/>:
         <button type="button" onClick={invite} aria-label="Invite now">
           <Art key="invite" src={bannerArt?.invite} alt="Invite friends"
-            fallback={<img src="/images/login-bonus/invite.webp" alt="Invite friends and earn ₹15 per eligible invite"/>}/>
+            fallback={<div style={{position:'relative',width:'100%',aspectRatio:'1'}}>
+              <img src="/images/login-bonus/invite.webp" alt="Invite friends and earn ₹15 per eligible invite"/>
+              {bannerMarks(createElement,automaticMarks('invite',site),site)}
+            </div>}/>
         </button>}
     </div>
     <div className="offer-options">
