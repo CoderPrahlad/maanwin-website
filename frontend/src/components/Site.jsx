@@ -4,15 +4,19 @@ import Welcome from './Welcome';
 const Context=createContext({});
 export const useSite=()=>useContext(Context);
 export function Site({children}){
-  const {data,error}=useRemote('/games/site',15000);
-  const site={...data?.site,title:data?.site?.title?.trim()||'Maan Win'};
+  const {data}=useRemote('/games/site',15000);
+  // Only use built-in artwork after the server confirms no custom logo.
+  const site={...data?.site,title:data?(data.site?.title?.trim()||'Maan Win'):''};
+  const logo=data?(site.logo||'/images/maanwin/logo.webp'):null;
+  const appIcon=data?(site.logo||'/images/maanwin/app.webp'):null;
   useEffect(()=>{
     const theme=data?.theme||{};
+    if(!data)return;
     document.title=site.title;
     const icon=document.querySelector('link[rel="icon"]');
     if(icon){
       icon.removeAttribute('type');
-      icon.href=site.favicon||site.logo||'/images/maanwin/app.webp';
+      icon.href=site.favicon||appIcon;
     }
     const root=document.documentElement.style;
     document.documentElement.toggleAttribute('data-club-theme',Boolean(theme.panel || theme.background || theme.accent));
@@ -20,9 +24,9 @@ export function Site({children}){
       if(theme[k])root.setProperty('--club-'+k,theme[k]);else root.removeProperty('--club-'+k);
     }
   },[data]);
-  return <Context.Provider value={{...data,site}}>
+  return <Context.Provider value={{...data,site,logo,appIcon}}>
     {children}
-    {(data||error)&&<Welcome settings={data?.splash}/>}
+    {data&&<Welcome settings={data?.splash}/>}
   </Context.Provider>;
 }
 export function Art({src,alt='',className,fallback=null}){

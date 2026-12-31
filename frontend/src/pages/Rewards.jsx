@@ -12,7 +12,7 @@ const prizeLabel=amount=>amount?'₹'+amount.toLocaleString('en-US'):'Silver Spi
 
 import {useSite} from '../components/Site';
 function Daily({state,show}){
-  const {site}=useSite();
+  const {site,logo}=useSite();
   const [busy,setBusy]=useState(false);
   const [message,setMessage]=useState('');
   const data=state.data;
@@ -27,7 +27,7 @@ function Daily({state,show}){
   }
   return <div className="daily-body">
     <div className="daily-banner">
-      <img src={site.logo||"/images/maanwin/logo.webp"} alt={site.title}/>
+      {logo&&<img src={logo} alt={site.title}/>}
       CHECK IN DAILY<br/>DEPOSIT DAILY<br/><em>EARN MORE!</em>
       <img loading="lazy" decoding="async" src={art('daily-checkin-chest-open')} alt=""/>
     </div>
