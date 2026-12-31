@@ -74,7 +74,8 @@ export function HomeArt({splash=false,logo=false,readOnly=false}){
   const preview=logo?logoFor({logo:value}):value||noticeArt[slot];
   const enabled=draft.enabled??current.enabled??true;
   const frequency=draft.frequency??current.frequency??'load';
-  const title=logo?'Site logo':splash?'Splash screen':bannerNames[slot];
+  const siteName=draft.title??current.title??'Maan Win';
+  const title=logo?'Site name & logo':splash?'Splash screen':bannerNames[slot];
   const label=logo?'logo':splash?'splash image':'banner';
   const help=logo?'A transparent PNG or WebP works best. Used on the player site and in admin.':
     noticeArt[slot]?'Home popup · 864 x 1152 px (3:4 portrait). Include the Confirm button at the bottom center as shown in the preview.':
@@ -85,7 +86,7 @@ export function HomeArt({splash=false,logo=false,readOnly=false}){
     if(readOnly||busy)return;
     wait(true);say('');
     try{
-      const data=splash?{image:value,enabled,frequency}:{[slot]:value};
+      const data=logo?{title:siteName.trim(),logo:value}:splash?{image:value,enabled,frequency}:{[slot]:value};
       await api('/studio/pages/'+section,{method:'PUT',body:JSON.stringify(data)});
       state.reload();
       window.dispatchEvent(new Event('club:branding'));
@@ -108,6 +109,10 @@ export function HomeArt({splash=false,logo=false,readOnly=false}){
           <small>{value?'Custom image':'Built-in artwork'}</small>
           <h3>{title}</h3>
           <p>{help}</p>
+          {logo&&<label style={{display:'grid',gap:8,marginBottom:16}}>Site name
+            <input required maxLength={60} pattern=".*\S.*" disabled={readOnly||busy} value={siteName}
+              onChange={e=>{edit({...draft,title:e.target.value});say('');}}/>
+          </label>}
           {splash&&<div className="splash-options">
             <label><input type="checkbox" disabled={readOnly||busy} checked={enabled} onChange={e=>{edit({...draft,enabled:e.target.checked});say('');}}/> Show splash screen</label>
             <select aria-label="Show splash screen" value={frequency} disabled={readOnly||busy||!enabled}
@@ -120,7 +125,7 @@ export function HomeArt({splash=false,logo=false,readOnly=false}){
             <Picture key={slot} portrait={Boolean(noticeArt[slot])} local picker={label} value={value} onBusy={wait} disabled={busy}
               onChange={url=>{edit(d=>({...d,[slot]:url}));say('');}}/>
             <div className="dash-tools">
-              <button className="brand-publish" type="submit" disabled={busy}>{busy?'Working…':'Publish '+label}</button>
+              <button className="brand-publish" type="submit" disabled={busy}>{busy?'Working…':logo?'Publish name & logo':'Publish '+label}</button>
               <button type="button" disabled={busy||!value} onClick={()=>{edit({...draft,[slot]:''});say('Publish to restore the built-in image.');}}>Restore default</button>
             </div>
           </fieldset>

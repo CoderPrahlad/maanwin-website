@@ -11,7 +11,9 @@ const formatCompactInr = value =>
     maximumFractionDigits: 2
   });
 
+import {useSite} from './Site';
 function ApkDownload(){
+  const {site}=useSite();
   const [dismissed,hide]=useState(false);
   const [busy,setBusy]=useState(false);
   const [message,setMessage]=useState('');
@@ -28,7 +30,7 @@ function ApkDownload(){
       }
       const link=document.createElement('a');
       link.href=url;
-      link.download='KHELV-CLUB.apk';
+      link.download=site.title.replace(/[^\p{L}\p{N} -]/gu,'_')+'.apk';
       link.click();
     }catch{setMessage('Download failed. Please try again.');}
     finally{setBusy(false);}
@@ -47,6 +49,7 @@ function ApkDownload(){
 }
 
 export default function Header() {
+  const {site}=useSite();
   const { accessToken,user } = useAuthStore();
   const currency=useWallet(state=>state.data?.currency);
   const balance = useWallet(state => state.data?.balance);
@@ -57,7 +60,7 @@ export default function Header() {
   const unread=inbox.data?.notifications?.some(n=>!n.read_at);
   return <>
     <header className="lobby-header">
-      <Link to="/" aria-label="maanwin Home" className="lobby-brand"><Logo/></Link>
+      <Link to="/" aria-label={site.title+' Home'} className="lobby-brand"><Logo/></Link>
       {accessToken?<Link className="lobby-bell" to="/account?view=Notifications" aria-label="Notifications">
         <svg viewBox="0 0 24 24" fill="currentColor" width="22" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7v3l-2 4q-1 3 9 3t9-3l-2-4V9a7 7 0 0 0-7-7M9 20a3 3 0 0 0 6 0"/></svg>
         {unread&&<i/>}

@@ -44,6 +44,7 @@ const icons = {
   "Go to Website": "↗"
 };
 
+import {SiteName,useBrand} from './AdminBrand';
 function formatDate(value) {
   if (!value) return "—";
   const date = new Date(value);
@@ -419,7 +420,7 @@ function FeedbackModal({
         <div style={styles.modalHeader}>
           <div style={{ minWidth: 0 }}>
             <div style={styles.eyebrow}>
-              Maan Win · FEEDBACK
+              <SiteName/> · FEEDBACK
             </div>
             <h2 style={styles.modalTitle}>
               {readOnly ? "Feedback Details" : "Manage Feedback"}
@@ -587,6 +588,7 @@ function FeedbackModal({
 }
 
 function ExternalPage({ page, readOnly }) {
+  const brand=useBrand();
   const isTelegram = page === "Telegram";
   const key = isTelegram ? "telegram_url" : "website_url";
 
@@ -723,7 +725,7 @@ function ExternalPage({ page, readOnly }) {
       <p style={styles.muted}>
         {isTelegram
           ? "Manage your Telegram support channel."
-          : "Open Maan Win using your linked Website User ID."}
+          : "Open "+brand.title+" using your linked Website User ID."}
       </p>
 
       {loading ? (
@@ -1139,7 +1141,7 @@ export default function Support({
 
           <div style={{ minWidth: 0 }}>
             <div style={styles.eyebrow}>
-              Maan Win · SUPPORT CENTER
+              <SiteName/> · SUPPORT CENTER
             </div>
 
             <h2 style={styles.heading}>{page}</h2>
@@ -1308,7 +1310,7 @@ export default function Support({
       )}
 
       <div style={styles.footer}>
-        Maan Win · Admin Support Management
+        <SiteName/> · Admin Support Management
       </div>
 
       {isFeedback && selected && (

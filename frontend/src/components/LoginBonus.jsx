@@ -37,7 +37,9 @@ function BonusDetails({amount,dismiss,demo}){
   </div>;
 }
 
+import {useSite} from './Site';
 export default function LoginBonus({dismiss}){
+  const {site}=useSite();
   const [step,setStep]=useState('welcome');
   const opened=step==='open';
   const {data,error,reload}=useRemote(step==='welcome'?null:'/club/activity');
@@ -47,7 +49,7 @@ export default function LoginBonus({dismiss}){
   if(step==='details')return <BonusDetails amount={amount} demo={data.demo} dismiss={dismiss}/>;
   return <>
     <button type="button" className="bonus-close" aria-label="Close welcome" onClick={()=>dismiss()}>×</button>
-    <h2 id="bonus-title">Welcome to maanwin</h2>
+    <h2 id="bonus-title">Welcome to {site.title}</h2>
     <div className="bonus-stage">
       <div className="bonus-rays"/>
       {opened?<><strong className={'bonus-value'+(amount.length>12?' long-value':'')} aria-live="polite">{!data&&!error?'…':amount}</strong>

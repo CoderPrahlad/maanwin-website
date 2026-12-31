@@ -1,10 +1,13 @@
 import {logoFor,fallback,palette} from './brand';
-import {useEffect, useState} from 'react';
+import {createContext,useContext,useEffect, useState} from 'react';
 import {api} from './api';
 
-export default function AdminBrand() {
+const Branding=createContext({});
+export const useBrand=()=>useContext(Branding);
+export function SiteName(){return useBrand().title;}
+export function BrandProvider({children}) {
   const [site,setSite]=useState({});
-  const [broken,setBroken]=useState('');
+  const title=site.title?.trim()||'Maan Win';
   useEffect(()=>{
     let live=true;
     const load=()=>api('/site').then(data=>{
@@ -34,6 +37,19 @@ export default function AdminBrand() {
       window.removeEventListener('focus',load);
     };
   },[]);
+  useEffect(()=>{
+    document.title=title+' Admin Panel';
+    const icon=document.querySelector('link[rel="icon"]');
+    if(icon){
+      icon.removeAttribute('type');
+      icon.href=site.favicon||site.logo||import.meta.env.BASE_URL+'maanwin.svg';
+    }
+  },[site,title]);
+  return <Branding.Provider value={{...site,title}}>{children}</Branding.Provider>;
+}
+export default function AdminBrand(){
+  const site=useBrand();
+  const [broken,setBroken]=useState('');
   const src=logoFor(site);
-  return <img className="admin-logo" alt="MAAN WIN" src={broken===src?fallback:src} referrerPolicy="no-referrer" onError={()=>setBroken(src)}/>;
+  return <img className="admin-logo" alt={site.title} src={broken===src?fallback:src} referrerPolicy="no-referrer" onError={()=>setBroken(src)}/>;
 }

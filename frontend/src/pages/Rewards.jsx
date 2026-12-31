@@ -10,7 +10,9 @@ const art=name=>'/images/rewards/'+name+'.webp';
 const tiers=['silver','gold','diamond','special'];
 const prizeLabel=amount=>amount?'₹'+amount.toLocaleString('en-US'):'Silver Spin ×1';
 
+import {useSite} from '../components/Site';
 function Daily({state,show}){
+  const {site}=useSite();
   const [busy,setBusy]=useState(false);
   const [message,setMessage]=useState('');
   const data=state.data;
@@ -25,7 +27,7 @@ function Daily({state,show}){
   }
   return <div className="daily-body">
     <div className="daily-banner">
-      <img src="/images/maanwin/logo.webp" alt="maanwin"/>
+      <img src={site.logo||"/images/maanwin/logo.webp"} alt={site.title}/>
       CHECK IN DAILY<br/>DEPOSIT DAILY<br/><em>EARN MORE!</em>
       <img loading="lazy" decoding="async" src={art('daily-checkin-chest-open')} alt=""/>
     </div>

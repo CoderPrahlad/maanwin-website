@@ -5,16 +5,22 @@ const Context=createContext({});
 export const useSite=()=>useContext(Context);
 export function Site({children}){
   const {data,error}=useRemote('/games/site',15000);
+  const site={...data?.site,title:data?.site?.title?.trim()||'Maan Win'};
   useEffect(()=>{
     const theme=data?.theme||{};
-    document.title='maanwin';
+    document.title=site.title;
+    const icon=document.querySelector('link[rel="icon"]');
+    if(icon){
+      icon.removeAttribute('type');
+      icon.href=site.favicon||site.logo||'/images/maanwin/app.webp';
+    }
     const root=document.documentElement.style;
     document.documentElement.toggleAttribute('data-club-theme',Boolean(theme.panel || theme.background || theme.accent));
     for(const k of ['panel','accent','background']){
       if(theme[k])root.setProperty('--club-'+k,theme[k]);else root.removeProperty('--club-'+k);
     }
   },[data]);
-  return <Context.Provider value={{...data,site:{...data?.site,title:'maanwin',logo:'/images/maanwin/logo.webp'}}}>
+  return <Context.Provider value={{...data,site}}>
     {children}
     {(data||error)&&<Welcome settings={data?.splash}/>}
   </Context.Provider>;

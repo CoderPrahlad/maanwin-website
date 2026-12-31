@@ -16,11 +16,13 @@ function markVisit(settings, write = false) {
   } catch { return true; }
 }
 
+import {useSite} from './Site';
 export default function Welcome({settings}) {
+  const {site}=useSite();
   // Evaluate once per document. Background refreshes must not interrupt a game.
   const initial = useRef(settings);
   const [open, setOpen] = useState(() => markVisit(settings));
-  const [image, setImage] = useState(() => localUpload(settings?.image) || bundled);
+  const [image, setImage] = useState(() => localUpload(settings?.image) || site.logo || bundled);
   const [ready, setReady] = useState(false);
   const dialog = useRef(null);
   useEffect(() => {
@@ -44,9 +46,9 @@ export default function Welcome({settings}) {
   }, [ready, open]);
   function dismiss() { markVisit(initial.current, true); setOpen(false); }
   if (!open) return null;
-  return <dialog className={ready ? "club-welcome" : "club-welcome loading"} ref={dialog} aria-label="Welcome to maanwin"
+  return <dialog className={ready ? "club-welcome" : "club-welcome loading"} ref={dialog} aria-label={'Welcome to '+site.title}
     onCancel={dismiss}>
-    {image && <img className={image===bundled?"welcome-icon":"welcome-custom"} src={image} alt="" fetchpriority="high" onLoad={() => setReady(true)}
+    {image && <img className={image===bundled||image===site.logo?"welcome-icon":"welcome-custom"} src={image} alt="" fetchpriority="high" onLoad={() => setReady(true)}
       onError={() => {
         if (image !== bundled) setImage(bundled);
         else { setImage(null); setReady(true); }

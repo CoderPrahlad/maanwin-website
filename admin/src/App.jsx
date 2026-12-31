@@ -3,7 +3,7 @@ const AgentWallet = lazy(() => import('./AgentWallet'));
 ﻿import { useEffect, useState, useRef } from 'react';
 import { api } from './api.js';
 const Users = lazy(() => import('./Users.jsx'));
-import AdminBrand from './AdminBrand';
+import AdminBrand,{SiteName} from './AdminBrand';
 import './Login.css';
 
 const Icon = ({ name }) => name === 'user' ? <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.5 3-7 8-7s8 2.5 8 7"/></svg> : name === 'lock' ? <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg> : <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>;
@@ -126,9 +126,9 @@ export default function App() {
             {error && <p className="login-error" role="alert">{error}</p>}
             <button className="login-submit" type="submit" aria-busy={pending} aria-live="polite" disabled={pending}>{pending ? <><span className="login-spinner" /> Signing in…</> : <>Sign in <span aria-hidden="true">→</span></>}</button>
           </form>}
-        <div className="login-card-footer"><span className="login-status-dot" /> Secure admin access <span className="login-footer-sep">·</span> Maan Win</div>
+        <div className="login-card-footer"><span className="login-status-dot" /> Secure admin access <span className="login-footer-sep">·</span> <SiteName/></div>
       </section>
     </div>
-    <div className="login-bottom">© {new Date().getFullYear()} Maan Win · Authorized personnel only</div>
+    <div className="login-bottom">© {new Date().getFullYear()} <SiteName/> · Authorized personnel only</div>
   </main>;
 }

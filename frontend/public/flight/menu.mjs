@@ -9,7 +9,7 @@ const links=[
   ['bets','My Bet History','M2 4v6h6M2 10a10 10 0 1 1 2 9M12 6v7l4 2'],
   ['limits','Game Limits','M2 5h20v14H2z M15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0','Bet amount: INR 1 to 10,000 per panel. Two bet panels are available.'],
   ['help','How To Play','M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M9 9a3 3 0 1 1 4 3l-1 2M12 17v.2'],
-  ['rules','Game Rules','M5 2h16v4H8M5 2v17M19 6v15H3v-4h13v4M9 10h6M9 13h5','This is a local Maan Win game with simulated players. The server clock determines cash out and the flight outcome. Cash out before the flight ends. A successful cash-out includes your stake. A bet still in play when the plane leaves loses its stake.'],
+  ['rules','Game Rules','M5 2h16v4H8M5 2v17M19 6v15H3v-4h13v4M9 10h6M9 13h5','This is a local game with simulated players. The server clock determines cash out and the flight outcome. Cash out before the flight ends. A successful cash-out includes your stake. A bet still in play when the plane leaves loses its stake.'],
   ['fair','Provably Fair Settings','M12 2l9 4v6q0 6-9 10-9-4-9-10V6z M8 12l3 3 5-6']
 ];
 function icon(path){

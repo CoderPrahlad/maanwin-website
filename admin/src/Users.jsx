@@ -39,7 +39,7 @@ const groups = [
   ],
   [
     'Appearance',
-    ['Site logo', 'site.manage'],
+    ['Site name & logo', 'site.manage'],
     ['Splash screen', 'announcements.manage'],
     ['Home banners', 'announcements.manage', 'banners'],
     ['Android APK', 'owner']
@@ -531,7 +531,7 @@ export default function Users({admin,onLogout}){
           </div>}
         {profilePages.includes(page)?<Profile state={profile} page={page} locked={!owner} logout={onLogout}/>:['plays','sessions'].includes(table)?<ActivityTable table={table}/>:table?<Content table={table} readOnly={readOnly}/>:page==='Dashboard'?<Overview readOnly={readOnly} menu={menu} go={go} state={overview} days={days} setDays={setDays}/>:
           page==='Users'?<Members superAdmin={superAdmin} owner={owner} readOnly={readOnly} focus={focus} can={visibleToUser}/>:page==='Lottery demos'?<Lottery owner={owner} readOnly={readOnly}/>:
-          page==='Android APK'?<Apk readOnly={readOnly}/>:page==='Site logo'?<HomeArt logo readOnly={readOnly}/>:page==='Splash screen'?<HomeArt splash readOnly={readOnly}/>:page==='Withdrawal Requests'?<Withdrawals readOnly={readOnly} manage={visibleToUser('withdrawals.manage')}/>:
+          page==='Android APK'?<Apk readOnly={readOnly}/>:page==='Site name & logo'?<HomeArt logo readOnly={readOnly}/>:page==='Splash screen'?<HomeArt splash readOnly={readOnly}/>:page==='Withdrawal Requests'?<Withdrawals readOnly={readOnly} manage={visibleToUser('withdrawals.manage')}/>:
           page==='Theme Control'?<ThemeControl readOnly={readOnly || !can('site.manage')}/>:
           page==='Verification settings'?<PaymentSettings readOnly={readOnly}/>:['Payment records','Transaction reports'].includes(page)?<Members key={page+':'+focus} readOnly={readOnly} focus={focus} can={visibleToUser} records report={page!=='Payment records'}/>:
           ['Customer Service','Users Feedback','Live Chat','Telegram','Go to Website'].includes(page)

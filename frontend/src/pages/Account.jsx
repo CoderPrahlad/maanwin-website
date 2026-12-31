@@ -363,6 +363,7 @@ function feedbackDate(value) {
 }
 
 function FeedbackView() {
+  const {site}=useSite();
   const [category, setCategory] = useState('general');
   const [subject, setSubject] = useState('');
   const [body, setBody] = useState('');
@@ -511,7 +512,7 @@ function FeedbackView() {
             marginBottom: 8
           }}
         >
-          Maan Win · MEMBER SUPPORT
+          {site.title} · MEMBER SUPPORT
         </div>
 
         <h2

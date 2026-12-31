@@ -3,7 +3,9 @@ import {LanguageButton,useLanguage} from '../Language';
 
 import SelfService from './SelfService';
 
+import {useSite} from '../components/Site';
 export function AuthHeader({back,title}){
+  const {site}=useSite();
   const location=useLocation();
   const navigate=useNavigate();
   const {lang}=useLanguage();
@@ -19,9 +21,9 @@ export function AuthHeader({back,title}){
       </svg>
     </Link>
     <div className="auth-brand">
-      <img src="/images/maanwin/app.webp" alt="maanwin"/>
+      <img src={site.logo||"/images/maanwin/app.webp"} alt={site.title}/>
     </div>
-    <small className="account-origin">Maan Win account</small>
+    <small className="account-origin">{site.title} account</small>
     <Link className="auth-help" aria-label="Customer Service" aria-haspopup="dialog"
       to={{search:location.search,hash:'#self-service'}} state={{...location.state,fromHeadset:true}}>{headset}</Link>
     {location.hash==='#self-service'&&<SelfService close={()=>location.state?.fromHeadset

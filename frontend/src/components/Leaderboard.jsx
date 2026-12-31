@@ -106,7 +106,9 @@ function getNextRanking(previous) {
   };
 }
 
+import {useSite} from './Site';
 export default function Leaderboard() {
+  const {site}=useSite();
   const reduced = useReducedMotion();
 
   const [state, setState] = useState(() => ({
@@ -177,7 +179,7 @@ export default function Leaderboard() {
       <img
         className="ranking-banner"
         src="/images/leaderboard/banner.webp"
-        alt="Jackpot · Maan Win"
+        alt={'Jackpot · '+site.title}
         loading="lazy"
       />
 

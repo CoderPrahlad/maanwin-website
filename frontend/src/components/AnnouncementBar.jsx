@@ -8,21 +8,24 @@ const defaults=[
   {id:'start',title:'✨ Start your Maan.Win journey ✨',content:'Browse games on Home, check your rewards in Promo and find your invitation link in Earn.'},
   {id:'security',title:'🔐 Security reminder',content:'Check the website address before signing in. Never share your password or verification code.'}
 ];
-function notices(rows=[]){
+function notices(rows=[],name){
+  const brand=row=>({...row,title:row.title?.replace(/maan[. ]?win/gi,()=>name)});
   const active=rows.filter(row=>!(/^welcome to khelv club$/i.test(row.title?.trim())&&row.content?.startsWith('Play with demo coins only.')));
-  if(active.length)return active;
-  return [{...defaults[0],created_at:rows[0]?.created_at},...defaults.slice(1)];
+  if(active.length)return active.map(brand);
+  return [{...defaults[0],created_at:rows[0]?.created_at},...defaults.slice(1)].map(brand);
 }
 function Speaker(){
   return <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true">
     <path d="M3 9h3v7H3Q1 12 3 9M8 9Q14 8 19 4Q21 3 21 6V19Q21 21 19 20Q13 16 8 16ZM5 17H9L12 22H8Z"/>
   </svg>;
 }
+import {useSite} from './Site';
 export function NoticePage({state}){
+  const {site}=useSite();
   return <div className="mw-notices">
     <header><Link to="/" replace aria-label="Back to home">‹</Link>Notice</header>
     <Loading state={state}/>
-    {state.data&&notices(state.data.announcements).map(({id,title,content,created_at,starts_at})=>{
+    {state.data&&notices(state.data.announcements,site.title).map(({id,title,content,created_at,starts_at})=>{
       const published=starts_at||created_at;
       return <article key={id}>
         <h2><Speaker/>{title}</h2><p>{content}</p>
@@ -32,7 +35,8 @@ export function NoticePage({state}){
   </div>;
 }
 export default function AnnouncementBar({announcements}){
-  const items=notices(announcements);
+  const {site}=useSite();
+  const items=notices(announcements,site.title);
   const [index,setIndex]=useState(0);
   useEffect(()=>{
     const timer=setInterval(()=>setIndex(i=>(i+1)%items.length),5000);

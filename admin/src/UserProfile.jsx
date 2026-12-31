@@ -132,14 +132,16 @@ function RecordSection({ title, icon, data }) {
   );
 }
 
+import {useBrand} from './AdminBrand';
 export default function UserProfile({
   data,
   onClose,
 }) {
+  const brand=useBrand();
   if (!data) return null;
 
   const user = data.profile || {};
-  const name = user.nickname || "Maan Win Member";
+  const name = user.nickname || brand.title+" Member";
   const initial = name.charAt(0).toUpperCase();
 
   const balance =
@@ -286,7 +288,7 @@ export default function UserProfile({
       </div>
 
       <div style={styles.footer}>
-        Maan Win · Member Administration
+        {brand.title} · Member Administration
       </div>
     </section>
   );

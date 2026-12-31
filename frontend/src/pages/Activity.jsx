@@ -11,7 +11,7 @@ const titles = {
   daily:'Attendance bonus', gift:'Gifts', welcome:'First gift'
 };
 const banners = [
-  ['club', 'maanwin', 'K3', 'Play K3', 'K3 · Three dice challenge'],
+  ['club', '', 'K3', 'Play K3', 'K3 · Three dice challenge'],
   ['weekly', 'WEEKLY', 'ACTIVITY', 'View details', 'Weekly rewards'],
   ['daily', 'DAILY', 'CHECK-IN', 'View details', 'Attendance bonus']
 ];
@@ -52,7 +52,9 @@ export default function Activity() {
   return <ActivityList view={view} show={show}/>;
 }
 
+import {useSite} from '../components/Site';
 function ActivityList({view,show}) {
+  const {site}=useSite();
   const state = useRemote('/club/activity', 20000);
   const data = state.data;
   const format = amount => data.demo ? coins(amount) + ' demo coins' : '₹' + coins(amount);
@@ -91,7 +93,7 @@ function ActivityList({view,show}) {
         {banners.map(([id,top,bottom,action,caption]) => {
           const content = <>
             <div><img loading="lazy" decoding="async" src={'/images/activity/'+id+'.webp'} alt=""/>
-              <span>{top}<strong>{bottom}</strong><em>{action} ›</em></span>
+              <span>{id==='club'?site.title:top}<strong>{bottom}</strong><em>{action} ›</em></span>
             </div>
             <b>{caption}</b>
           </>;

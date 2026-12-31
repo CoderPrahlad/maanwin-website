@@ -127,6 +127,7 @@ const formatBalance = value => {
   return inr.format(amount);
 };
 
+import {useSite} from '../components/Site';
 export default function LotteryFrame({
   data,
   left,
@@ -146,6 +147,7 @@ export default function LotteryFrame({
   const [panel, setPanel] = useState('');
   const dialog = useRef(null);
 
+  const {site}=useSite();
   const { name, seconds, timers } = data;
   const inrWallet=currency==='INR' && Number.isFinite(walletBalance);
   const needsLogin=currency==='DEMO' || data.practice;
@@ -186,7 +188,7 @@ export default function LotteryFrame({
         </Link>
 
         <h1 className="sr-only">{name}</h1>
-        <Link to="/" className="round-brand" aria-label="Maan Win home"><Logo/></Link>
+        <Link to="/" className="round-brand" aria-label={site.title+' home'}><Logo/></Link>
 
         {themed && <Link to="/account?view=Support" aria-label="Customer support">
           <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6">

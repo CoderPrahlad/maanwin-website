@@ -41,10 +41,12 @@ function Gifts(){
   </>;
 }
 
+import {useSite} from '../components/Site';
 function Invite({code}){
+  const {site}=useSite();
   const url=window.location.origin+'/register?ref='+encodeURIComponent(code);
   async function share(){
-    try{await navigator.share({title:'Join maanwin',url})}
+    try{await navigator.share({title:'Join '+site.title,url})}
     catch(e){if(e.name!=='AbortError')window.prompt('Copy link',url)}
   }
   return <section>

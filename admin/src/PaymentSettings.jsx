@@ -1,4 +1,5 @@
 
+import {SiteName} from './AdminBrand';
 import { useEffect, useState } from 'react';
 import { api } from './api.js';
 
@@ -761,7 +762,7 @@ export default function PaymentSettings({ readOnly = false }) {
       <div className="ps-header">
         <div>
           <div className="ps-kicker">
-            Maan Win · PAYMENT CONTROL
+            <SiteName/> · PAYMENT CONTROL
           </div>
           <h1 className="ps-title">
             Verification Settings

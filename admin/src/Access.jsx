@@ -1,3 +1,4 @@
+import {SiteName} from './AdminBrand';
 import AgentWallet from './AgentWallet';
 ﻿
 import { useMemo, useState } from 'react';
@@ -854,7 +855,7 @@ export default function Access({
       <div className="am-header">
         <div>
           <div className="am-eyebrow">
-            Maan Win · ACCESS CONTROL
+            <SiteName/> · ACCESS CONTROL
           </div>
 
           <h1 className="am-title">{title}</h1>

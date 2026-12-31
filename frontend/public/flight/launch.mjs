@@ -1,4 +1,7 @@
-﻿let auth = null;
+﻿fetch('/api/games/site').then(response=>response.json()).then(({site})=>{
+  if(site?.title) document.title='Aviator · '+site.title;
+}).catch(()=>{});
+let auth = null;
 try {
   auth = JSON.parse(localStorage.getItem('khelv-auth'));
 } catch {}
