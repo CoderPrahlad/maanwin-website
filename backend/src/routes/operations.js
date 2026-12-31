@@ -6,6 +6,7 @@ const bcrypt=require('bcryptjs');
 const Joi=require('joi');
 const pool=require('../../config/db');
 const {wrap,transaction,validate,reject}=require('../../services/club');
+const {staffRoles,insertStaffRoles}=require('../../services/staffRoles');
 const permissions=['reports.view','users.view','users.manage','games.manage','providers.manage','records.view','records.review','withdrawals.view','withdrawals.manage','announcements.manage','bonuses.manage','audit.view','support.manage','site.manage'];
 const id=Joi.number().integer().positive().required();
 const text=max=>Joi.string().trim().max(max).required();
@@ -170,11 +171,12 @@ module.exports=can=>{
   router.get('/team',(req,res,next)=>req.admin.readOnly?next():owner(req,res,next),wrap(async(req,res)=>{
     const admins=await query('SELECT a.id,a.name,a.email,a.role_id,a.status,a.created_at,a.last_login_at FROM admins a LEFT JOIN admin_profiles p ON a.id=p.admin_id WHERE p.deleted_at IS NULL ORDER BY a.id');
     let roles=await query('SELECT id,name,label FROM admin_roles ORDER BY id');
-    // Add the fixed agent role on existing installations.
-    if(!req.admin.readOnly && !roles.some(r=>r.name==='agent')){
-      await query("INSERT IGNORE INTO admin_roles(name,label) VALUES('agent','Agent')");
+    const missing=Object.keys(staffRoles).filter(name=>!roles.some(r=>r.name===name));
+    if(!req.admin.readOnly && missing.length){
+      await transaction(db=>insertStaffRoles(db,missing));
       roles=await query('SELECT id,name,label FROM admin_roles ORDER BY id');
     }
+    roles.sort((a,b)=>Number(a.name==='agent')-Number(b.name==='agent'));
     const grants=await query('SELECT role_id,permission FROM admin_permissions');
     res.json({admins,roles,permissions,grants,currentId:req.admin.id});
   }));

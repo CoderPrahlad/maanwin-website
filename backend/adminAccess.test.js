@@ -11,22 +11,30 @@ test('staff access, protected accounts and agent transfer isolation', async t =>
   const roles=['super_admin','admin','agent','club_viewer'];
   const writes=[];
   let deleted=false;
-  let seeded=false;
+  const seeded=[{id:3,name:'agent',label:'Agent'}];
+  const grants=new Map();
   async function query(sql,args){
     if(sql.includes('FROM admin_sessions s')){
       const id=args[1];
       if(id===3 && deleted)return [[]];
-      return [[{id,role:roles[id-1],session_version:0,permission:id===3?'support.manage':null}]];
+      return [(grants.get(id)||[id===3?'support.manage':null]).map(permission=>({id,role:roles[id-1],session_version:0,permission}))];
     }
     if(sql.startsWith('SELECT a.id,a.name,a.email,a.role_id'))return [[]];
-    if(sql.startsWith('SELECT id,name,label FROM admin_roles'))return [seeded?[{id:3,name:'agent'}]:[]];
+    if(sql.startsWith('SELECT id,name,label FROM admin_roles'))return [[...seeded]];
     if(sql.startsWith('INSERT IGNORE INTO admin_roles')){
-      seeded=true;
-      return [{insertId:3,affectedRows:1}];
+      const [name,label]=args;
+      assert.ok(!seeded.some(r=>r.name===name));
+      const id=name==='admin'?2:roles.push(name);
+      seeded.push({id,name,label});
+      return [{insertId:id,affectedRows:1}];
+    }
+    if(sql.startsWith('INSERT INTO admin_permissions')){
+      for(const [id,p] of args[0])grants.set(id,[...(grants.get(id)||[]),p]);
+      return [{}];
     }
     if(sql.startsWith('SELECT role_id,permission'))return [[]];
     if(sql.includes('FROM admin_roles WHERE id=')){
-      return [args[0]===3?[{id:3}]:[]];
+      return [seeded.filter(r=>r.id===args[0])];
     }
     if(sql.includes('FROM admins a JOIN admin_roles r')){
       assert.match(sql,/NOT IN \('super_admin','club_viewer'\)/);
@@ -35,7 +43,7 @@ test('staff access, protected accounts and agent transfer isolation', async t =>
     }
     if(sql.startsWith('INSERT INTO admin_profiles'))deleted=true;
     if(sql.startsWith('INSERT INTO admins SET')){
-      assert.equal(args.role_id,3);
+      assert.ok(seeded.some(r=>r.id===args.role_id));
       assert.ok(args.password_hash && !args.password);
       return [{insertId:3}];
     }
@@ -63,7 +71,13 @@ test('staff access, protected accounts and agent transfer isolation', async t =>
   for(const user of [1,2]){
     const teamData=await (await call(user,team)).json();
     assert.equal(teamData.currentId,user);
-    assert.equal(teamData.roles[0].name,'agent');
+    assert.deepEqual(teamData.roles.map(r=>r.label),['Admin','Finance Manager','Support Manager','Game Manager','sub admin','user manager','content manager','payment reviewer','analyst','Agent']);
+  }
+  for(const [index,p] of ['withdrawals.view','support.manage','games.manage','users.manage','users.manage','announcements.manage','records.review','reports.view'].entries()){
+    const me=await (await call(index+5,'/me')).json();
+    assert.ok(me.permissions.includes(p));
+    assert.ok(!me.permissions.includes('*'));
+    assert.equal((await call(index+5,team)).status,403);
   }
   assert.equal(writes.filter(([sql])=>sql.includes("'support.manage'")).length,0);
   assert.equal((await call(3,'/payment-settings')).status,403);
@@ -84,7 +98,10 @@ test('staff access, protected accounts and agent transfer isolation', async t =>
   assert.equal((await call(3,'/agent/players','POST',{phone:'bad'})).status,400);
   assert.equal((await call(1,'/agents/3/allocate','POST',{amount:1.234,key:randomUUID()})).status,400);
   const staff={name:'Wallet Agent',email:'agent@example.com',role_id:3,status:'active'};
-  assert.equal((await call(1,team,'PUT',{...staff,password:'TestOnly123'})).status,200);
+  for(const {id:role_id,name} of seeded){
+    const account={...staff,role_id,email:name+'@example.com',password:'TestOnly123'};
+    assert.equal((await call(1,team,'PUT',account)).status,200,name);
+  }
   const before=writes.length;
   for(const role_id of [2,3,5]){
     assert.equal((await call(2,team,'PUT',{...staff,role_id,password:'TestOnly123'})).status,403);
