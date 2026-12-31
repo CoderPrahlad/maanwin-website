@@ -300,36 +300,6 @@ function Status({ status }) {
   );
 }
 
-function RynPay({amount,refresh,order,enabled}) {
-  const [busy,setBusy]=useState(false);
-  const [message,setMessage]=useState('');
-  async function pay(check){
-    if(busy)return;
-    setBusy(true);
-    setMessage('');
-    try{
-      if(check){
-        const {data}=await client.post('/payments/rynpp/verify',{order});
-        if(data.status==='success'){
-          refresh();
-          setMessage('Payment confirmed. Balance updated.');
-        } else setMessage('Payment status: '+data.status);
-      }else{
-        const {data}=await client.post('/payments/rynpp/orders',{amount});
-        window.location.assign(data.url);
-      }
-    }catch(error){setMessage(error.response?.data?.error || 'Unable to contact RynPay. Check payment status before retrying.');}
-    finally{setBusy(false);}
-  }
-  const disabled=busy||!isValidAmount(amount);
-  if(!enabled&&!order&&!message)return null;
-  return <div style={{order:5}}>
-    {enabled&&<button type="button" style={{width:'100%',padding:12,borderRadius:8,background:'#ff7816',color:'white',opacity:disabled?0.55:1}} disabled={disabled} onClick={()=>pay(false)}>Pay with RynPay</button>}
-    {order&&<button type="button" disabled={busy} onClick={()=>pay(true)}>Check last RynPay payment</button>}
-    {message&&<p role="status">{message}</p>}
-  </div>;
-}
-
 export default function Wallet() {
   const [params] = useSearchParams();
   const navigate = useNavigate();
@@ -386,7 +356,29 @@ export default function Wallet() {
   const isDemo = Boolean(demo || settings?.demo);
   const available = !isDemo && Boolean(settings?.enabled);
   const upi = available && Boolean(settings.upi_url);
-  const showChannels = isDemo || upi;
+  const online = !isDemo && Boolean(settings?.rynpp);
+  const showChannels = isDemo || upi || online;
+  const pendingOrder=requests.find(item=>item.gateway==='rynpp' && item.status==='pending')?.id;
+  const [gatewayBusy,setGatewayBusy]=useState('');
+  const [gatewayNotice,setGatewayNotice]=useState('');
+  async function runGateway(check=false) {
+    if(gatewayBusy || isDemo || (check ? !pendingOrder : (!online || usdt || arpay || !isValidAmount(amount))))return;
+    setGatewayBusy(check?'checking':'opening');
+    setGatewayNotice('');
+    try {
+      if(check){
+        const {data}=await client.post('/payments/rynpp/verify',{order:pendingOrder});
+        setGatewayNotice(data.status==='success'?'Payment confirmed.':'Payment status: '+data.status);
+        load();
+      }else{
+        const {data}=await client.post('/payments/rynpp/orders',{amount});
+        window.location.assign(data.url);
+      }
+    }catch(e){
+      setGatewayNotice(e.response?.data?.error || 'Unable to reach RynPay. Check payment history before retrying.');
+      depositHistory.reload();
+    }finally{setGatewayBusy('');}
+  }
   const activeChannelObj = CHANNELS.find(c => c.id === selectedChannel) || CHANNELS[0];
   const activeMethodObj = PAYMENT_METHODS.find(m => m.id === selectedMethod) || PAYMENT_METHODS[0];
   const methodName = activeMethodObj.label;
@@ -936,7 +928,7 @@ export default function Wallet() {
     );
   }
 
-  const canContinue = upi && !loading && isValidAmount(amount);
+  const canContinue = (online || upi) && !loading && !gatewayBusy && isValidAmount(amount);
 
   return (
     <MemberPage>
@@ -977,8 +969,9 @@ export default function Wallet() {
           {amount && !isValidAmount(amount) && (
             <p role="alert">Enter ₹200 to ₹50,000 with up to two decimals.</p>
           )}
-          {!isDemo&&<RynPay enabled={settings?.rynpp} amount={amount} refresh={load}
-            order={requests.find(item=>item.gateway==='rynpp'&&item.status==='pending')?.id}/>}
+          {!isDemo && pendingOrder && <button type="button" disabled={!!gatewayBusy} onClick={()=>runGateway(true)}>
+            {gatewayBusy==='checking'?'Checking payment...':'Check last RynPay payment'}
+          </button>}
         </section>
 
         </>}
@@ -992,10 +985,11 @@ export default function Wallet() {
                 key={item.id}
                 aria-pressed={active}
                 aria-label={item.label}
-                title={item.id==='usdt'?'TRC20':item.preview?'Preview only':!upi&&!isDemo?'Unavailable':item.mode==='qr'?undefined:item.label}
+                title={item.id==='usdt'?'TRC20':item.preview?'Preview only':!showChannels?'Unavailable':item.mode==='qr'?undefined:item.label}
                 data-method={item.id}
                 className={`wallet-method-tile ${item.mode === "qr" ? "wallet-scan" : ""} ${active ? 'is-active' : ''}`}
                 onClick={() => {
+                  setGatewayNotice('');
                   if(item.id === "usdt") return setSelectedMethod(item.id);
                   if(item.preview) return setSelectedMethod(item.id);
                   setSelectedMethod(item.id);
@@ -1014,7 +1008,7 @@ export default function Wallet() {
 
         {arpay ? <ArWalletInfo/> : usdt ? <UsdtForm value={quantity} change={setQuantity}/> : <>
         <details className="wallet-block pay-channel" open={!showChannels}>
-          <summary>Payment channel · {activeChannelObj.name}</summary>
+          <summary>Payment channel · {activeChannelObj.name}{online?' · RynPay':''}</summary>
           {showChannels ? (
             <div className="wallet-channel-grid">
               {CHANNELS.map(ch => {
@@ -1073,8 +1067,11 @@ export default function Wallet() {
         </section></>}
 
         <footer>
-          <button type="button" onClick={usdt ? () => navigate(usdtPath + '&view=trc20') : openCheckout}
-            disabled={arpay || isDemo || (usdt ? !validUsdt(quantity) : !canContinue)}>Pay now</button>
+          {gatewayNotice && !usdt && !arpay && <div role="status" style={{width:'100%',padding:12,background:'#18243a',color:'white'}}>{gatewayNotice}</div>}
+          <button type="button" onClick={usdt ? () => navigate(usdtPath + '&view=trc20') : online ? ()=>runGateway() : openCheckout}
+            disabled={arpay || isDemo || !!gatewayBusy || (usdt ? !validUsdt(quantity) : !canContinue)}>
+            {gatewayBusy==='opening'?'Opening RynPay...':'Pay now'}
+          </button>
         </footer>
       </div>
     </MemberPage>

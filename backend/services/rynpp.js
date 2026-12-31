@@ -13,6 +13,19 @@ async function provider(db=pool) {
   return (await gateway(db))?.id;
 }
 
+function rejection(result,http) {
+  // Never relay provider text: it may contain a key, mobile or other private data.
+  const reason=String(result?.message || result?.msg || '').toLowerCase();
+  if (/order.*(already|duplicate)|duplicate.*order/.test(reason)) return 'Duplicate RynPay order. Check payment history before retrying.';
+  if (/whitelist|ip address|ip restricted/.test(reason)) return 'RynPay blocked the server IP. Ask the admin to check IP restrictions.';
+  if (http===401 || /token|api.?key|unauthori/.test(reason)) return 'RynPay authentication failed. Ask the admin to check the merchant API key.';
+  if (http===429 || /rate limit|too many/.test(reason)) return 'RynPay request limit reached. Please wait before retrying.';
+  if (/amount|minimum|maximum/.test(reason)) return 'RynPay rejected the deposit amount.';
+  if (/mobile|phone/.test(reason)) return 'RynPay rejected the registered mobile number.';
+  if (/redirect|callback|domain/.test(reason)) return 'RynPay rejected the site URL. Ask the admin to check the deposit callback.';
+  return 'RynPay declined the order. Ask the admin to check the merchant dashboard.';
+}
+
 async function send(path, fields, token) {
   try {
     const payload={...fields,user_token:token};
@@ -21,8 +34,15 @@ async function send(path, fields, token) {
       method:'POST', redirect:'error', signal:AbortSignal.timeout(12000),
       body:new URLSearchParams(payload)
     });
-    if (response.ok) return await response.json();
-  } catch { /* Do not expose the request or provider response. */ }
+    const result=await response.json().catch(()=>null);
+    if (path==='create-order' && (result?.status===false || [400,401,403,422,429].includes(response.status))) {
+      if (result?.status===false && !/duplicate|already/i.test(String(result.message || result.msg || ''))) {
+        await pool.query("UPDATE deposits SET status='failed' WHERE order_id=? AND status='pending' AND ledger_txn_id IS NULL",[fields.order_id]);
+      }
+      reject(502,rejection(result,response.status));
+    }
+    if (response.ok && result) return result;
+  } catch (error) { if(error.clubStatus) throw error; }
   reject(502,'RynPay response unavailable. Check the order before retrying.');
 }
 
@@ -39,11 +59,21 @@ async function create(user, amount) {
   await pool.query("INSERT INTO deposits (order_id,user_id,provider_id,amount,status) VALUES (?,?,?,?,'pending')",
     [order,user,providerId,value]);
   const result=await send('create-order',{order_id:order,customer_mobile:member.mobile,amount:value,redirect_url:callbackURL()},account.token);
-  const data=result?.data;
-  if (result?.status!==true || data?.orderId!==order || (data.amount!=='' && money(data.amount)!==cents) ||
-      typeof data.payment_url!=='string' ||
-      !/^https:\/\/www\.rynpp\.com\/pay\/[^\s]+$/.test(data.payment_url)) reject(502,'Unable to confirm RynPay checkout.');
-  return {order, url:data.payment_url};
+  const data=result?.data ?? result?.result;
+  if (![true,'true',1,'1'].includes(result?.status)) reject(502,rejection(result));
+  if ((data?.orderId ?? data?.order_id)!==order) reject(502,'RynPay returned a missing or mismatched order ID. Check payment history.');
+  for(const value of [data.amount,data.payAmount]){
+    if(value!=null && value!=='' && money(value)!==cents) reject(502,'RynPay checkout amount mismatch. Do not pay this order.');
+  }
+  const link=data.payment_url;
+  let url;
+  if(typeof link==='string') {
+    try {url=new URL(link);} catch {}
+  }
+  if (!url || !['https://www.rynpp.com','https://rynpp.com'].includes(url.origin) ||
+      url.username || url.password || !/^\/pay\/.+/.test(url.pathname))
+    reject(502,'RynPay returned a missing or unsupported checkout link. Contact support.');
+  return {order,url:url.href};
 }
 
 function proof(result, row) {

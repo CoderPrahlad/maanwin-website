@@ -29,7 +29,7 @@ function fixture(t){
     if(sql.includes('FROM deposits'))return [[{id:1,user_id:3,provider_id:1,order_id:order,status:state.deposit,amount:'250.00'}]];
     if(sql.startsWith('UPDATE wallets'))state.balance=args[0];
     else if(sql.startsWith('INSERT INTO wallet_ledger'))state.entries++;
-    else if(sql.startsWith('UPDATE deposits'))state.deposit='success';
+    else if(sql.startsWith('UPDATE deposits'))state.deposit=sql.includes("status='failed'")?'failed':'success';
     else throw Error(sql);
   };
   t.mock.method(pool,'query',query);
@@ -69,6 +69,30 @@ test('checkout supplies the deposit callback automatically',async t=>{
   });
   assert.equal((await ryn.create(3,250)).url,'https://www.rynpp.com/pay/test');
   assert.equal(send.mock.callCount(),1);
+});
+
+test('INR 500 checkout accepts alternate field names and only trusted payment links',async t=>{
+  fixture(t);
+  const data={amount:'',payAmount:500,payment_url:'https://rynpp.com/pay/test'};
+  t.mock.method(global,'fetch',async(url,{body})=>({ok:true,json:async()=>({
+    status:'true',result:{order_id:body.get('order_id'),...data}
+  })}));
+  assert.equal((await ryn.create(3,500)).url,data.payment_url);
+  data.payAmount=501;
+  await assert.rejects(ryn.create(3,500),/amount mismatch/);
+  data.payAmount=500;
+  data.payment_url='https://rynpp.com.example.org/pay/test';
+  await assert.rejects(ryn.create(3,500),/unsupported checkout/);
+  data.order_id='unrelated';
+  await assert.rejects(ryn.create(3,500),/mismatched order/);
+});
+
+test('explicit rejection is not pending and provider secrets stay private',async t=>{
+  const state=fixture(t);
+  t.mock.method(global,'fetch',async()=>({ok:true,json:async()=>({status:false,message:'Invalid token '+token})}));
+  await assert.rejects(ryn.create(3,500),e=>e.message.includes('authentication failed')&&!e.message.includes(token));
+  assert.equal(state.deposit,'failed');
+  assert.equal(state.entries,0);
 });
 
 test('admin can set, disable and rotate a key without exposing it or losing pending verification',async t=>{
